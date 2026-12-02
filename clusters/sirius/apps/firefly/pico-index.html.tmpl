@@ -126,6 +126,31 @@
   .dep-date { font-size: 11px; color: var(--muted); }
   .dep-source { font-size: 11px; padding: 1px 6px; border-radius: 8px; background: rgba(63,185,80,0.12); color: var(--green); font-weight: 500; }
   .dep-amount { font-size: 14px; font-weight: 600; font-family: monospace; color: var(--green); }
+  /* Add transaction modal */
+  .add-btn { background: var(--blue); border: none; color: #0d1117; font-size: 20px; font-weight: 700;
+    width: 32px; height: 32px; border-radius: 50%; cursor: pointer; line-height: 1;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .add-btn:active { transform: scale(0.92); }
+  .add-modal-box { background: var(--surface); border: 1px solid var(--border);
+    border-radius: 18px 18px 0 0; width: 100%; max-width: 540px;
+    padding: 20px 16px 40px; max-height: 92vh; overflow-y: auto; }
+  .add-form { display: flex; flex-direction: column; gap: 14px; margin-top: 4px; }
+  .add-label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase;
+    letter-spacing: 0.4px; margin-bottom: 4px; display: block; }
+  .add-input { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text);
+    padding: 10px 12px; border-radius: 8px; font-size: 15px; outline: none; }
+  .add-input:focus { border-color: var(--blue); }
+  .add-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .add-submit { background: var(--blue); border: none; color: #0d1117; font-size: 15px;
+    font-weight: 700; padding: 13px; border-radius: 10px; cursor: pointer; width: 100%; margin-top: 4px; }
+  .add-submit:active { opacity: 0.85; }
+  .add-submit:disabled { opacity: 0.4; cursor: not-allowed; }
+  .add-cat-preview { display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
+  .add-cat-preview:hover { border-color: var(--blue); }
+  .add-cat-icon { font-size: 20px; }
+  .add-cat-name { font-size: 14px; color: var(--text); flex: 1; }
+  .add-cat-hint { font-size: 12px; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -166,6 +191,7 @@
       <div class="section-header">
         <h2>Transactions</h2>
         <span class="badge" id="uncatBadge" style="display:none"></span>
+        <button class="add-btn" onclick="openAddModal()" title="Add transaction" style="margin-left:auto">＋</button>
       </div>
       <div class="filter-bar">
         <button class="filter-btn" data-filter="all">All</button>
@@ -175,6 +201,49 @@
         <button class="filter-btn" data-filter="received">Received</button>
       </div>
       <div class="tx-list" id="txList"><div class="empty">Loading…</div></div>
+    </div>
+  </div>
+</div>
+
+<div id="addModal" class="modal-overlay">
+  <div class="add-modal-box">
+    <div class="modal-header">
+      <span class="modal-title">Add Transaction</span>
+      <button class="modal-close" onclick="closeAddModal()">&#x2715;</button>
+    </div>
+    <div class="add-form">
+      <div>
+        <label class="add-label">Amount (₹)</label>
+        <input class="add-input" id="addAmount" type="number" inputmode="decimal" placeholder="0" min="0" step="any">
+      </div>
+      <div>
+        <label class="add-label">Description</label>
+        <input class="add-input" id="addDesc" type="text" placeholder="e.g. Groceries, Auto fare">
+      </div>
+      <div class="add-row">
+        <div>
+          <label class="add-label">Account</label>
+          <select class="add-input" id="addAccount">
+            <option value="Cash">Cash</option>
+            <option value="HDFC Bank">HDFC Bank</option>
+            <option value="ICICI Bank">ICICI Bank</option>
+            <option value="DCB Bank">DCB Bank</option>
+          </select>
+        </div>
+        <div>
+          <label class="add-label">Date</label>
+          <input class="add-input" id="addDate" type="date">
+        </div>
+      </div>
+      <div>
+        <label class="add-label">Category</label>
+        <div class="add-cat-preview" id="addCatPreview" onclick="openAddCatPicker()">
+          <span class="add-cat-icon" id="addCatIcon">🏷️</span>
+          <span class="add-cat-name" id="addCatName">Tap to pick…</span>
+          <span class="add-cat-hint">▾</span>
+        </div>
+      </div>
+      <button class="add-submit" id="addSubmitBtn" onclick="submitAddTransaction()">Add Transaction</button>
     </div>
   </div>
 </div>
@@ -257,7 +326,7 @@ async function fetchPages(path) {
   return results;
 }
 
-const CACHE_VERSION="v4";
+const CACHE_VERSION="v5";
 function cacheKey() { const {start}=monthRange(currentDate); return "pico_cache_"+CACHE_VERSION+"_"+start; }
 function loadCache() { try{const r=localStorage.getItem(cacheKey());return r?JSON.parse(r):null;}catch(e){return null;} }
 function saveCache(txRaw,catRaw,depRaw) { try{localStorage.setItem(cacheKey(),JSON.stringify({ts:Date.now(),txRaw,catRaw,depRaw}));}catch(e){} }
@@ -500,6 +569,67 @@ document.querySelectorAll(".filter-btn").forEach(btn=>btn.addEventListener("clic
 }));
 
 updateMonthLabel();loadData();
+
+// ── Add Transaction ──────────────────────────────────────────────────────────
+let addCatSelected = null;
+let addCatPickerReturn = null; // "add" — flag so catModal saves back to add form
+
+function todayISO() {
+  const d=new Date(); const pad=n=>String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+}
+
+function openAddModal() {
+  addCatSelected=null;
+  document.getElementById('addAmount').value='';
+  document.getElementById('addDesc').value='';
+  document.getElementById('addAccount').value='Cash';
+  document.getElementById('addDate').value=todayISO();
+  document.getElementById('addCatIcon').textContent='🏷️';
+  document.getElementById('addCatName').textContent='Tap to pick…';
+  document.getElementById('addSubmitBtn').disabled=false;
+  document.getElementById('addModal').classList.add('open');
+  setTimeout(()=>document.getElementById('addAmount').focus(),120);
+}
+function closeAddModal() { document.getElementById('addModal').classList.remove('open'); addCatPickerReturn=null; }
+document.getElementById('addModal').addEventListener('click',e=>{ if(e.target===document.getElementById('addModal'))closeAddModal(); });
+
+function openAddCatPicker() {
+  addCatPickerReturn='add';
+  const grid=document.getElementById('catGrid'); grid.innerHTML='';
+  categoryNames.forEach(c=>{
+    const btn=document.createElement('button');
+    btn.className='cat-grid-btn'+(c===addCatSelected?' selected':'');
+    btn.innerHTML='<span class="cat-grid-icon">'+catIcon(c)+'</span><span class="cat-grid-label">'+esc(c)+'</span>';
+    btn.onclick=()=>{ addCatSelected=c; document.getElementById('addCatIcon').textContent=catIcon(c); document.getElementById('addCatName').textContent=c; closeModal(); document.getElementById('addModal').classList.add('open'); };
+    grid.appendChild(btn);
+  });
+  document.getElementById('addModal').classList.remove('open');
+  document.getElementById('catModal').classList.add('open');
+}
+
+async function submitAddTransaction() {
+  const amount=parseFloat(document.getElementById('addAmount').value);
+  const desc=document.getElementById('addDesc').value.trim();
+  const account=document.getElementById('addAccount').value;
+  const date=document.getElementById('addDate').value;
+  if(!amount||amount<=0){document.getElementById('addAmount').focus();return;}
+  if(!desc){document.getElementById('addDesc').focus();return;}
+  const btn=document.getElementById('addSubmitBtn');
+  btn.disabled=true; btn.textContent='Saving…';
+  try {
+    const payload={transactions:[{type:'withdrawal',date,amount:String(amount),description:desc,source_name:account,...(addCatSelected?{category_name:addCatSelected}:{})}]};
+    const r=await api('/api/v1/transactions',{method:'POST',body:JSON.stringify(payload)});
+    closeAddModal();
+    setStatus('Added ✓ — refreshing…');
+    // Bust cache and reload
+    localStorage.removeItem(cacheKey());
+    await loadData();
+  } catch(e){
+    btn.disabled=false; btn.textContent='Add Transaction';
+    setStatus('Failed: '+e.message,true);
+  }
+}
 </script>
 </body>
 </html>
