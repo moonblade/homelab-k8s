@@ -57,6 +57,9 @@ spec:
             - name: ingest
               mountPath: /cwa-book-ingest
               mountPropagation: HostToContainer
+            - name: downloads-complete
+              mountPath: /downloads-complete
+              readOnly: true
       volumes:
         - name: config
           nfs:
@@ -73,3 +76,8 @@ spec:
             server: nfs.sirius.local
             path: /mnt/primary/root/downloads/books
             readOnly: false
+        - name: downloads-complete
+          nfs:
+            server: nfs.sirius.local
+            path: /mnt/primary/root/downloads/complete
+            readOnly: true
