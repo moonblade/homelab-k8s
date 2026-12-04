@@ -1,0 +1,58 @@
+# yaml-language-server: $schema=https://goauthentik.io/blueprints/schema.json
+version: 1
+metadata:
+  name: app-kavita
+  labels:
+    blueprints.goauthentik.io/description: "Kavita eBook Server OIDC application"
+entries:
+  - model: authentik_providers_oauth2.oauth2provider
+    id: kavita-provider
+    state: present
+    identifiers:
+      name: Provider for Kavita
+    attrs:
+      name: Provider for Kavita
+      client_id: kavita-homelab-oidc
+      client_secret: !Env KAVITA_CLIENT_SECRET
+      client_type: confidential
+      sub_mode: user_email
+      redirect_uris:
+        - url: https://books.moonblade.work/api/auth/oidc-callback
+          matching_mode: strict
+        - url: https://books.sirius.moonblade.work/api/auth/oidc-callback
+          matching_mode: strict
+      access_token_validity: minutes=5
+      refresh_token_validity: days=30
+      signing_key: !Find [authentik_crypto.certificatekeypair, [name, "authentik Self-signed Certificate"]]
+      authentication_flow: !Find [authentik_flows.flow, [slug, google-login]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-explicit-consent]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+      property_mappings:
+        - !Find [authentik_providers_oauth2.scopemapping, [name, "authentik default OAuth Mapping: OpenID 'openid'"]]
+        - !Find [authentik_providers_oauth2.scopemapping, [name, "authentik default OAuth Mapping: OpenID 'email'"]]
+        - !Find [authentik_providers_oauth2.scopemapping, [name, "authentik default OAuth Mapping: OpenID 'profile'"]]
+
+  - model: authentik_core.application
+    id: kavita-app
+    state: present
+    identifiers:
+      slug: kavita
+    attrs:
+      name: Kavita
+      slug: kavita
+      provider: !KeyOf kavita-provider
+      policy_engine_mode: any
+      meta_launch_url: https://books.moonblade.work
+
+  - model: authentik_policies.policybinding
+    id: kavita-policy-binding
+    state: present
+    identifiers:
+      order: 0
+      target: !KeyOf kavita-app
+    attrs:
+      policy: !Find [authentik_policies_expression.expressionpolicy, [name, "Has role \"audiobook\""]]
+      target: !KeyOf kavita-app
+      order: 0
+      enabled: true
+      timeout: 30
