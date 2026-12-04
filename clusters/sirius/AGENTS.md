@@ -42,9 +42,37 @@ New app requires:
 2. `apps/<app>/kustomization.yaml` - Lists resources, sets namespace
 3. `apps/<app>/deployment.yaml` - Deployment manifest
 4. `apps/<app>/service.yaml` - Service manifest
-5. `apps/<app>/ingress.yaml` - Ingress with TLS and cert-manager annotation
+5. `apps/<app>/ingress.yaml` / `httproute.yaml` - Ingress with TLS
 6. (Optional) `apps/<app>/secret-sealed.yaml` - Sealed credentials
 7. (Optional) `apps/<app>/imageupdate.yaml` - Flux image automation
+8. **Homer entry** in `apps/homer-outer/assets/config.yml` - Add to appropriate service group
+9. **Uptime Kuma monitors** - Add external + internal monitors via SQLite (see REQUIRED SIDE-EFFECTS section above)
+
+## REQUIRED SIDE-EFFECTS FOR APP CHANGES
+
+Every time an app is **added/enabled** (`bootstrap/apps/<app>.yaml` created or `.disabled` suffix removed):
+1. **Homer dashboard** (`apps/homer-outer/assets/config.yml`) — add an entry under the appropriate service group:
+   ```yaml
+   - name: "App Name"
+     logo: "<icon-url>"
+     subtitle: "Short description"
+     url: "https://<subdomain>.moonblade.work"
+     type: Ping
+     method: "HEAD"
+     mode: "no-cors"
+   ```
+2. **Uptime Kuma** — add external AND internal monitors via SQLite (pod in ns `uptime-kuma`):
+   - External: `https://<name>.moonblade.work`, group "External", `accepted_statuscodes_json='["200-302"]'`
+   - Internal: `https://<name>.sirius.moonblade.work`, group "Internal"
+   - See wiki [[uptime-kuma]] for exact INSERT commands and pitfalls.
+
+Every time an app is **disabled/removed** (`bootstrap/apps/<app>.yaml` renamed to `.yaml.disabled` or deleted):
+1. **Homer dashboard** — remove its entry from `apps/homer-outer/assets/config.yml`.
+2. **Uptime Kuma** — set its monitors to `active=0` (do NOT delete — keeps history visible):
+   ```bash
+   kubectl -n uptime-kuma exec <pod> -- sqlite3 /app/data/kuma.db \
+     "UPDATE monitor SET active=0 WHERE name IN ('<App Name>', '<App Name> Internal');"
+   ```
 
 ## ANTI-PATTERNS
 
@@ -53,6 +81,8 @@ New app requires:
 - **DO NOT use HelmRelease for simple apps** - pattern here is direct manifests for apps
 - **DO NOT use `image:latest` tag** - always pin to a specific version (e.g. `v1.2.3`, `0.5.1`, `ts_*`). The `latest` tag causes unnecessary image pulls and wastes bandwidth on a metered connection.
 - **DO NOT omit `imagePullPolicy`** - always set `imagePullPolicy: IfNotPresent` on all containers and initContainers. The default policy for pinned tags should be explicit to prevent unnecessary pulls. This applies to deployments, cronjobs, and any pod spec.
+- **DO NOT use `suspend: true`** to disable apps — rename bootstrap file to `.yaml.disabled` instead.
+- **DO NOT delete Uptime Kuma monitors when disabling** — set `active=0` to preserve history.
 
 ## NOTES
 

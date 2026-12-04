@@ -99,6 +99,11 @@ spec:
             secretKeyRef:
               name: authentik-secrets
               key: kavita.client_secret
+        - name: JELLYFIN_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: authentik-secrets
+              key: jellyfin.client_secret
 
   valuesFrom:
     - kind: Secret
