@@ -16,6 +16,14 @@ entries:
       client_secret: !Env KAVITA_CLIENT_SECRET
       client_type: confidential
       sub_mode: user_email
+      grant_types:
+        - authorization_code
+        - hybrid
+        - implicit
+        - client_credentials
+        - password
+        - "urn:ietf:params:oauth:grant-type:device_code"
+        - refresh_token
       redirect_uris:
         - url: https://books.moonblade.work/signin-oidc
           matching_mode: strict
