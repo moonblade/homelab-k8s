@@ -1,0 +1,74 @@
+# yaml-language-server: $schema=https://goauthentik.io/blueprints/schema.json
+version: 1
+metadata:
+  name: app-jellyfin
+  labels:
+    blueprints.goauthentik.io/description: "Jellyfin media server OIDC application"
+entries:
+  # Custom scope mapping to expose group membership to Jellyfin
+  - model: authentik_providers_oauth2.scopemapping
+    id: jellyfin-groups-scope
+    state: present
+    identifiers:
+      name: "Jellyfin Groups Mapping"
+    attrs:
+      name: "Jellyfin Groups Mapping"
+      scope_name: groups
+      description: "Expose group membership to Jellyfin for RBAC"
+      expression: |
+        return [group.name for group in user.ak_groups.all()]
+
+  - model: authentik_providers_oauth2.oauth2provider
+    id: jellyfin-provider
+    state: present
+    identifiers:
+      name: Provider for Jellyfin
+    attrs:
+      name: Provider for Jellyfin
+      client_id: jellyfin-homelab-oidc
+      client_secret: !Env JELLYFIN_CLIENT_SECRET
+      client_type: confidential
+      sub_mode: user_email
+      redirect_uris:
+        - url: https://jellyfin.moonblade.work/sso/OID/redirect/Authentik
+          matching_mode: strict
+        - url: https://jellyfin.sirius.moonblade.work/sso/OID/redirect/Authentik
+          matching_mode: strict
+        - url: https://jellyfin.home.moonblade.work/sso/OID/redirect/Authentik
+          matching_mode: strict
+      access_token_validity: minutes=5
+      refresh_token_validity: days=30
+      signing_key: !Find [authentik_crypto.certificatekeypair, [name, "authentik Self-signed Certificate"]]
+      authentication_flow: !Find [authentik_flows.flow, [slug, google-login]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-explicit-consent]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+      property_mappings:
+        - !Find [authentik_providers_oauth2.scopemapping, [name, "authentik default OAuth Mapping: OpenID 'openid'"]]
+        - !Find [authentik_providers_oauth2.scopemapping, [name, "authentik default OAuth Mapping: OpenID 'email'"]]
+        - !Find [authentik_providers_oauth2.scopemapping, [name, "authentik default OAuth Mapping: OpenID 'profile'"]]
+        - !KeyOf jellyfin-groups-scope
+
+  - model: authentik_core.application
+    id: jellyfin-app
+    state: present
+    identifiers:
+      slug: jellyfin
+    attrs:
+      name: Jellyfin
+      slug: jellyfin
+      provider: !KeyOf jellyfin-provider
+      policy_engine_mode: any
+      meta_launch_url: https://jellyfin.moonblade.work
+
+  - model: authentik_policies.policybinding
+    id: jellyfin-policy-binding
+    state: present
+    identifiers:
+      order: 0
+      target: !KeyOf jellyfin-app
+    attrs:
+      policy: !Find [authentik_policies_expression.expressionpolicy, [name, "Has role \"admin\""]]
+      target: !KeyOf jellyfin-app
+      order: 0
+      enabled: true
+      timeout: 30

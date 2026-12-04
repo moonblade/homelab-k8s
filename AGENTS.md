@@ -54,7 +54,8 @@ homelab-k8s/
 - **SealedSecrets**: Raw secrets in `secrets/raw_secrets/`, sealed versions in app dirs as `secret-sealed.yaml`
 - **Image automation**: Apps use `imageupdate.yaml` with Flux ImageRepository/Policy/UpdateAutomation
 - **Image tag pattern**: `^ts_(?P<ts>[0-9]+)$` - timestamp-based tags
-- **Homer dashboard sync**: When adding, enabling, or disabling any app, update Homer config accordingly to keep the dashboard in sync
+- **Homer dashboard sync**: When adding or enabling any app, add it to Homer config (`clusters/sirius/apps/homer-outer/assets/config.yml`) under the appropriate service group. When disabling (`.yaml.disabled`) or removing, remove its entry from Homer config.
+- **Uptime Kuma sync**: When adding or enabling any app, add external AND internal monitors to Uptime Kuma via SQLite (see wiki [[uptime-kuma]]). When disabling or removing an app, set its monitors to `active=0` (paused) rather than deleting them. External monitors use `https://<name>.moonblade.work`; internal use `https://<name>.sirius.moonblade.work`. All external monitors must accept `200-302` (Authentik proxy redirects unauthenticated).
 
 ## ANTI-PATTERNS (THIS PROJECT)
 
@@ -119,6 +120,6 @@ kubectl --context siriusts get nodes
 - **SSO**: Authentik for single sign-on, still being integrated
 - **External DNS**: Cloudflare via external-dns, filters by ingress annotations
 - **Domain**: `*.sirius.moonblade.work`
-- **Monitoring**: Uptime Kuma at status.moonblade.work monitors all services. Use Socket.IO API or browser automation for monitor management.
+- **Monitoring**: Uptime Kuma at status.moonblade.work monitors all services. Monitors are managed via SQLite directly (no REST API). See [[uptime-kuma]] wiki for exact SQL commands and pitfalls.
 - **Logging**: Loki + Promtail in `loki` namespace. Promtail DaemonSet ships all pod logs to Loki. Grafana (in `grafana` namespace) has Loki as default datasource.
 - **Audiobookshelf duplicates**: Known ABS scanner bug ([#1447](https://github.com/advplyr/audiobookshelf/issues/1447), [PR #4621](https://github.com/advplyr/audiobookshelf/pull/4621)) creates duplicate DB entries for the same path during auto-scan. The watcher is disabled (NFS + inotify causes duplicates during file copy). Auto-scan runs every 2 hours (`0 */2 * * *`) and is the only scan mechanism. A dedup cronjob was tried and removed — it caused a delete→recreate loop and broke user progress/bookmarks. NFSv4.2 is in use with stable server-side inodes, so inode collisions are NOT the cause. Living with occasional duplicates until upstream fix is merged. DO NOT re-add a dedup cronjob — it makes things worse.

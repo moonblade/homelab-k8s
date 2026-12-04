@@ -48,6 +48,7 @@ configMapGenerator:
       - ./blueprints/10-app-access-mgmt.yaml
       - ./blueprints/10-app-nextexplorer.yaml
       - ./blueprints/10-app-kavita.yaml
+      - ./blueprints/10-app-jellyfin.yaml
       - ./blueprints/10-app-transmission.yaml
       - ./blueprints/10-app-uptime-kuma.yaml
 
