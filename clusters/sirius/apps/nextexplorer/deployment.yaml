@@ -19,7 +19,7 @@ spec:
         fsGroup: 1000
       containers:
         - name: nextexplorer
-          image: nxzai/nextexplorer:v3.1.0
+          image: nxzai/explorer:latest
           ports:
             - containerPort: 3000
           env:
@@ -65,7 +65,7 @@ spec:
             failureThreshold: 5
           volumeMounts:
             - name: storage
-              mountPath: /srv
+              mountPath: /mnt
             - name: config
               mountPath: /config
           resources:
