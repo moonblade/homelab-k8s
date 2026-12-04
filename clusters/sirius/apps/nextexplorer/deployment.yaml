@@ -1,0 +1,88 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nextexplorer
+  namespace: nextexplorer
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: nextexplorer
+  template:
+    metadata:
+      labels:
+        app: nextexplorer
+    spec:
+      securityContext:
+        fsGroup: 1000
+      containers:
+        - name: nextexplorer
+          image: nxzai/nextexplorer:v3.1.0
+          ports:
+            - containerPort: 3000
+          env:
+            - name: TZ
+              value: "Asia/Calcutta"
+            - name: PUBLIC_URL
+              value: "https://browse.moonblade.work"
+            # OIDC config
+            - name: AUTH_MODE
+              value: "oidc"
+            - name: OIDC_ENABLED
+              value: "true"
+            - name: OIDC_ISSUER
+              value: "https://login.moonblade.work/application/o/nextexplorer/"
+            - name: OIDC_CLIENT_ID
+              value: "nextexplorer-homelab-oidc"
+            - name: OIDC_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: nextexplorer-secrets
+                  key: oidc_client_secret
+            - name: OIDC_SCOPES
+              value: "openid profile email groups"
+            - name: OIDC_ADMIN_GROUPS
+              value: "admin"
+            - name: OIDC_AUTO_CREATE_USERS
+              value: "false"
+            - name: OIDC_REQUIRE_EMAIL_VERIFIED
+              value: "false"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 3000
+            initialDelaySeconds: 15
+            periodSeconds: 30
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            failureThreshold: 5
+          volumeMounts:
+            - name: storage
+              mountPath: /srv
+            - name: config
+              mountPath: /config
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+      volumes:
+        - name: storage
+          nfs:
+            server: nfs.sirius.local
+            path: /mnt/primary/root
+            readOnly: false
+        - name: config
+          nfs:
+            server: nfs.sirius.local
+            path: /mnt/primary/root/config/nextexplorer
+            readOnly: false
