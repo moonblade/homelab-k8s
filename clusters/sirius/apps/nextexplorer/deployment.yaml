@@ -50,9 +50,7 @@ spec:
             - name: OIDC_REQUIRE_EMAIL_VERIFIED
               value: "false"
             - name: TRUST_PROXY
-              value: "true"
-            - name: SESSION_SECURE
-              value: "true"
+              value: "1"
           livenessProbe:
             httpGet:
               path: /healthz
