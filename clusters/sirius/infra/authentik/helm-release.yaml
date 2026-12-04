@@ -104,6 +104,11 @@ spec:
             secretKeyRef:
               name: authentik-secrets
               key: jellyfin.client_secret
+        - name: JELLYFIN_LDAP_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: authentik-secrets
+              key: jellyfin.ldap_token
 
   valuesFrom:
     - kind: Secret
