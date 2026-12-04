@@ -29,7 +29,7 @@ spec:
               value: "https://browse.moonblade.work"
             # OIDC config
             - name: AUTH_MODE
-              value: "both"
+              value: "oidc"
             - name: OIDC_ENABLED
               value: "true"
             - name: OIDC_ISSUER
@@ -49,6 +49,7 @@ spec:
               value: "false"
             - name: OIDC_REQUIRE_EMAIL_VERIFIED
               value: "false"
+
             # Trust all internal proxy hops
             - name: TRUST_PROXY
               value: "192.168.1.0/24,10.0.0.0/8"
