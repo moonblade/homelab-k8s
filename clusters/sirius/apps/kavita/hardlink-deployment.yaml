@@ -39,6 +39,13 @@ spec:
                 done
                 sleep 60
               done
+          resources:
+            requests:
+              cpu: 1m
+              memory: 16Mi
+            limits:
+              cpu: 50m
+              memory: 32Mi
           volumeMounts:
             - name: downloads-complete
               mountPath: /mnt
