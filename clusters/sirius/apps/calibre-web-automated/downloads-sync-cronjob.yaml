@@ -1,0 +1,53 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cwa-downloads-sync
+  namespace: calibre-web-automated
+spec:
+  schedule: "0 3 * * *"  # Daily at 3am
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          securityContext:
+            fsGroup: 1000
+          containers:
+            - name: calibredb-sync
+              image: crocodilestick/calibre-web-automated:latest
+              command:
+                - /bin/bash
+                - -c
+                - |
+                  echo "[cwa-sync] Starting calibredb add from /downloads-complete at $(date)"
+                  calibredb add \
+                    --with-library /calibre-library \
+                    --recurse /downloads-complete \
+                    --automerge new_record \
+                    --ignore "*.m4b,*.m4a,*.mp3,*.mp4,*.mkv,*.avi,*.srt,*.nfo,*.jpg,*.png,*.txt" 2>&1
+                  echo "[cwa-sync] Done at $(date)"
+              env:
+                - name: PUID
+                  value: "1000"
+                - name: PGID
+                  value: "1000"
+              volumeMounts:
+                - name: library
+                  mountPath: /calibre-library
+                - name: downloads-complete
+                  mountPath: /downloads-complete
+                  readOnly: true
+          volumes:
+            - name: library
+              nfs:
+                server: nfs.sirius.local
+                path: /mnt/primary/root/books
+                readOnly: false
+            - name: downloads-complete
+              nfs:
+                server: nfs.sirius.local
+                path: /mnt/primary/root/downloads/complete
+                readOnly: true

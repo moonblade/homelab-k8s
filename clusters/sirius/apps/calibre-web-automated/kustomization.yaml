@@ -7,3 +7,4 @@ resources:
   - ./httproute.yaml
   - ./secret-oidc-sealed.yaml
   - ./client-settings-policy.yaml
+  - ./downloads-sync-cronjob.yaml
