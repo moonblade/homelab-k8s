@@ -49,16 +49,20 @@ spec:
               value: "false"
             - name: OIDC_REQUIRE_EMAIL_VERIFIED
               value: "false"
+            - name: TRUST_PROXY
+              value: "true"
+            - name: SESSION_SECURE
+              value: "true"
           livenessProbe:
             httpGet:
-              path: /health
+              path: /healthz
               port: 3000
             initialDelaySeconds: 15
             periodSeconds: 30
             failureThreshold: 3
           readinessProbe:
             httpGet:
-              path: /health
+              path: /healthz
               port: 3000
             initialDelaySeconds: 10
             periodSeconds: 10
