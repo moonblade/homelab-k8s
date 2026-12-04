@@ -52,6 +52,13 @@ services:
         type: Ping
         method: "HEAD"
         mode: "no-cors"
+      - name: "Download Search"
+        logo: "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/webp/sonarr.webp"
+        subtitle: "Search & Download"
+        url: "https://download.moonblade.work"
+        type: Ping
+        method: "HEAD"
+        mode: "no-cors"
 
   - name: "Audiobooks"
     icon: "fas fa-headphones"
@@ -174,6 +181,13 @@ services:
         logo: "https://avatars.githubusercontent.com/u/2678585?s=200&v=4"
         subtitle: "Proxmox UI"
         url: "https://athena.moonblade.work"
+        type: Ping
+        method: "HEAD"
+        mode: "no-cors"
+      - name: "Access Management"
+        icon: "fas fa-user-shield"
+        subtitle: "Manage user roles (admin only)"
+        url: "https://access.moonblade.work"
         type: Ping
         method: "HEAD"
         mode: "no-cors"
