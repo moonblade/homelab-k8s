@@ -39,8 +39,8 @@ entries:
     attrs:
       name: Provider for Jellyfin LDAP
       base_dn: dc=ldap,dc=goauthentik,dc=io
-      bind_flow: !Find [authentik_flows.flow, [slug, default-authentication-flow]]
-      unbind_flow: !Find [authentik_flows.flow, [slug, default-invalidation-flow]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, default-authentication-flow]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, default-invalidation-flow]]
       search_group: !Find [authentik_core.group, [name, admin]]
 
   # Application
