@@ -29,7 +29,7 @@ spec:
               value: "https://browse.moonblade.work"
             # OIDC config
             - name: AUTH_MODE
-              value: "oidc"
+              value: "both"
             - name: OIDC_ENABLED
               value: "true"
             - name: OIDC_ISSUER
