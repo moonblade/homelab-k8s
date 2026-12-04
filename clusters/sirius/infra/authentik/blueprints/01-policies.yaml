@@ -43,6 +43,22 @@ entries:
       expression: |
         return ak_is_group_member(request.user, name="admin")
 
+  # Policy: Has role "download"
+  - model: authentik_policies_expression.expressionpolicy
+    id: policy-has-role-download
+    state: present
+    identifiers:
+      name: Has role "download"
+    attrs:
+      name: Has role "download"
+      expression: |
+        if ak_is_group_member(request.user, name="admin"):
+            return True
+        if ak_is_group_member(request.user, name="download"):
+            return True
+        ak_message("Contact admin to give permissions")
+        return False
+
   # Policy: Has role "mdfileshare"
   - model: authentik_policies_expression.expressionpolicy
     id: policy-has-role-mdfileshare

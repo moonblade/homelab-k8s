@@ -42,7 +42,7 @@ entries:
       order: 0
       target: !KeyOf download-app
     attrs:
-      policy: !Find [authentik_policies_expression.expressionpolicy, [name, "Has role \"audiobook\""]]
+      policy: !Find [authentik_policies_expression.expressionpolicy, [name, "Has role \"download\""]]
       target: !KeyOf download-app
       order: 0
       enabled: true
