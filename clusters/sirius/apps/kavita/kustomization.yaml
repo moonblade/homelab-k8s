@@ -5,4 +5,4 @@ resources:
   - ./deployment.yaml
   - ./service.yaml
   - ./httproute.yaml
-  - ./hardlink-cronjob.yaml
+  - ./hardlink-deployment.yaml

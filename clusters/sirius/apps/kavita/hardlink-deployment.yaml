@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kavita-hardlinker
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: kavita-hardlinker
+  template:
+    metadata:
+      labels:
+        app: kavita-hardlinker
+    spec:
+      containers:
+        - name: hardlinker
+          image: alpine:latest
+          command:
+            - /bin/sh
+            - -c
+            - |
+              ROOT=/mnt
+              HARDLINKS="$ROOT/hardlinks"
+              mkdir -p "$HARDLINKS"
+              echo "Hardlinker started, watching $ROOT every 60s..."
+
+              while true; do
+                for epub in "$ROOT"/*.epub; do
+                  [ -f "$epub" ] || continue
+                  filename=$(basename "$epub" .epub)
+                  target_file="$HARDLINKS/$filename/$filename.epub"
+                  if [ ! -f "$target_file" ]; then
+                    echo "New epub found: $filename"
+                    mkdir -p "$HARDLINKS/$filename"
+                    ln "$epub" "$target_file" && echo "Hardlinked: $filename"
+                  fi
+                done
+                sleep 60
+              done
+          volumeMounts:
+            - name: downloads-complete
+              mountPath: /mnt
+      volumes:
+        - name: downloads-complete
+          nfs:
+            server: nfs.sirius.local
+            path: /mnt/primary/root/downloads/complete
+            readOnly: false
