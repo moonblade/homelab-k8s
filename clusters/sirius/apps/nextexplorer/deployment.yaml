@@ -29,7 +29,32 @@ spec:
               value: "https://browse.moonblade.work"
             # OIDC config
             - name: AUTH_MODE
-              value: "disabled"
+              value: "oidc"
+            - name: OIDC_ENABLED
+              value: "true"
+            - name: OIDC_ISSUER
+              value: "https://login.moonblade.work/application/o/nextexplorer/"
+            - name: OIDC_CLIENT_ID
+              value: "nextexplorer-homelab-oidc"
+            - name: OIDC_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: nextexplorer-secrets
+                  key: oidc_client_secret
+            - name: OIDC_SCOPES
+              value: "openid profile email"
+            - name: OIDC_ADMIN_GROUPS
+              value: "admin"
+            - name: OIDC_AUTO_CREATE_USERS
+              value: "false"
+            - name: OIDC_REQUIRE_EMAIL_VERIFIED
+              value: "false"
+            # Trust all internal proxy hops
+            - name: TRUST_PROXY
+              value: "192.168.1.0/24,10.0.0.0/8"
+            # Stable session secret from NFS config file
+            - name: SESSION_SECRET
+              value: "7f876884ea4e5bf5d57b63c3fb42862438719777542f072f4bab9ff53a6bd1b0"
           livenessProbe:
             httpGet:
               path: /healthz
