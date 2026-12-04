@@ -20,11 +20,13 @@ spec:
                 - -c
                 - |
                   set -e
-                  DOWNLOADS=/downloads
-                  HARDLINKS=/hardlinks
+                  ROOT=/mnt
+                  HARDLINKS="$ROOT/hardlinks"
+
+                  mkdir -p "$HARDLINKS"
 
                   created=0
-                  for epub in "$DOWNLOADS"/*.epub; do
+                  for epub in "$ROOT"/*.epub; do
                     [ -f "$epub" ] || continue
                     filename=$(basename "$epub" .epub)
                     target_dir="$HARDLINKS/$filename"
@@ -41,18 +43,10 @@ spec:
                   echo "Done. Created $created new hardlink(s)."
               volumeMounts:
                 - name: downloads-complete
-                  mountPath: /downloads
-                  readOnly: true
-                - name: downloads-hardlinks
-                  mountPath: /hardlinks
+                  mountPath: /mnt
           volumes:
             - name: downloads-complete
               nfs:
                 server: nfs.sirius.local
                 path: /mnt/primary/root/downloads/complete
-                readOnly: true
-            - name: downloads-hardlinks
-              nfs:
-                server: nfs.sirius.local
-                path: /mnt/primary/root/downloads/complete/hardlinks
                 readOnly: false
