@@ -45,6 +45,8 @@ spec:
             - name: downloads-complete
               mountPath: /downloads
               readOnly: true
+            - name: downloads-hardlinks
+              mountPath: /downloads/hardlinks
       volumes:
         - name: config
           nfs:
@@ -55,4 +57,9 @@ spec:
           nfs:
             server: nfs.sirius.local
             path: /mnt/primary/root/downloads/complete
+            readOnly: true
+        - name: downloads-hardlinks
+          nfs:
+            server: nfs.sirius.local
+            path: /mnt/primary/root/downloads/complete/hardlinks
             readOnly: true

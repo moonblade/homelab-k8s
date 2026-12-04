@@ -1,0 +1,58 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: kavita-hardlink-epubs
+spec:
+  schedule: "*/15 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: hardlinker
+              image: alpine:latest
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  set -e
+                  DOWNLOADS=/downloads
+                  HARDLINKS=/hardlinks
+
+                  created=0
+                  for epub in "$DOWNLOADS"/*.epub; do
+                    [ -f "$epub" ] || continue
+                    filename=$(basename "$epub" .epub)
+                    target_dir="$HARDLINKS/$filename"
+                    target_file="$target_dir/$filename.epub"
+
+                    if [ ! -f "$target_file" ]; then
+                      echo "Creating hardlink for: $filename"
+                      mkdir -p "$target_dir"
+                      ln "$epub" "$target_file"
+                      created=$((created + 1))
+                    fi
+                  done
+
+                  echo "Done. Created $created new hardlink(s)."
+              volumeMounts:
+                - name: downloads-complete
+                  mountPath: /downloads
+                  readOnly: true
+                - name: downloads-hardlinks
+                  mountPath: /hardlinks
+          volumes:
+            - name: downloads-complete
+              nfs:
+                server: nfs.sirius.local
+                path: /mnt/primary/root/downloads/complete
+                readOnly: true
+            - name: downloads-hardlinks
+              nfs:
+                server: nfs.sirius.local
+                path: /mnt/primary/root/downloads/complete/hardlinks
+                readOnly: false
