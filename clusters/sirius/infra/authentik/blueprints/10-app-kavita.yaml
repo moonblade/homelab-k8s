@@ -17,9 +17,9 @@ entries:
       client_type: confidential
       sub_mode: user_email
       redirect_uris:
-        - url: https://books.moonblade.work/api/auth/oidc-callback
+        - url: https://books.moonblade.work/signin-oidc
           matching_mode: strict
-        - url: https://books.sirius.moonblade.work/api/auth/oidc-callback
+        - url: https://books.sirius.moonblade.work/signin-oidc
           matching_mode: strict
       access_token_validity: minutes=5
       refresh_token_validity: days=30
