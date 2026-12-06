@@ -33,6 +33,9 @@ spec:
           value: "localhost,127.0.0.1,mousehole.sirius.moonblade.work,mousehole.moonblade.work"
         - name: MOUSEHOLE_ALLOWED_ORIGINS
           value: "http://localhost:5010,https://mousehole.sirius.moonblade.work,https://mousehole.moonblade.work"
+        volumeMounts:
+        - name: data
+          mountPath: /var/lib/mousehole
         livenessProbe:
           httpGet:
             path: /health
@@ -45,3 +48,9 @@ spec:
             port: http
           initialDelaySeconds: 5
           periodSeconds: 10
+      volumes:
+      - name: data
+        nfs:
+          server: nfs.sirius.local
+          path: /mnt/primary/root/config/mousehole
+          readOnly: false
