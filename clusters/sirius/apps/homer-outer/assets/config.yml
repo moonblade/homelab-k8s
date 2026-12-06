@@ -59,6 +59,13 @@ services:
         type: Ping
         method: "HEAD"
         mode: "no-cors"
+      - name: "Mousehole"
+        logo: "https://raw.githubusercontent.com/t-mart/mousehole/master/docs/images/mousehole.svg"
+        subtitle: "MAM IP Updater"
+        url: "https://mousehole.moonblade.work"
+        type: Ping
+        method: "HEAD"
+        mode: "no-cors"
       - name: "Download Search"
         logo: "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/webp/sonarr.webp"
         subtitle: "Search & Download"

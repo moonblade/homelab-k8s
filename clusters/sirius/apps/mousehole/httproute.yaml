@@ -1,0 +1,104 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mousehole-external
+  labels:
+    app.kubernetes.io/instance: mousehole
+    app.kubernetes.io/name: mousehole
+spec:
+  parentRefs:
+    - name: main-gateway
+      namespace: nginx-gateway
+      sectionName: http
+  hostnames:
+    - mousehole.moonblade.work
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: ak-outpost-mousehole
+          namespace: authentik
+          port: 9000
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mousehole-internal
+  labels:
+    app.kubernetes.io/instance: mousehole
+    app.kubernetes.io/name: mousehole
+spec:
+  parentRefs:
+    - name: main-gateway
+      namespace: nginx-gateway
+      sectionName: https
+  hostnames:
+    - mousehole.sirius.moonblade.work
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: mousehole
+          port: 5010
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mousehole-internal-redirect
+  labels:
+    app.kubernetes.io/instance: mousehole
+    app.kubernetes.io/name: mousehole
+spec:
+  parentRefs:
+    - name: main-gateway
+      namespace: nginx-gateway
+      sectionName: http
+  hostnames:
+    - mousehole.sirius.moonblade.work
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            statusCode: 301
+      matches:
+        - path:
+            type: PathPrefix
+            value: /
+---
+apiVersion: externaldns.k8s.io/v1alpha1
+kind: DNSEndpoint
+metadata:
+  name: mousehole-internal-dns
+  labels:
+    app.kubernetes.io/instance: mousehole
+    app.kubernetes.io/name: mousehole
+spec:
+  endpoints:
+    - dnsName: mousehole.sirius.moonblade.work
+      recordTTL: 60
+      recordType: CNAME
+      targets:
+        - gateway.sirius.moonblade.work
+---
+apiVersion: externaldns.k8s.io/v1alpha1
+kind: DNSEndpoint
+metadata:
+  name: mousehole-outer
+  labels:
+    app.kubernetes.io/instance: mousehole
+    app.kubernetes.io/name: mousehole
+spec:
+  endpoints:
+    - dnsName: mousehole.moonblade.work
+      recordTTL: 60
+      recordType: CNAME
+      targets:
+        - 46b0a967-3b0f-493a-88e7-6f1cc9f8852b.cfargotunnel.com
+      providerSpecific:
+        - name: external-dns.alpha.kubernetes.io/cloudflare-proxied
+          value: 'true'

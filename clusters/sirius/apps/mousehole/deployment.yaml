@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mousehole
+  labels:
+    app: mousehole
+spec:
+  replicas: 1
+  revisionHistoryLimit: 1
+  selector:
+    matchLabels:
+      app: mousehole
+  template:
+    metadata:
+      labels:
+        app: mousehole
+    spec:
+      containers:
+      - name: mousehole
+        image: tmmrtn/mousehole:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - name: http
+          containerPort: 5010
+          protocol: TCP
+        env:
+        - name: TZ
+          value: Asia/Kolkata
+        # Authentik proxy outpost handles authentication — no need for Mousehole's own password
+        - name: MOUSEHOLE_INSECURE_ALLOW_NO_AUTH
+          value: "true"
+        - name: MOUSEHOLE_ALLOWED_HOSTS
+          value: "localhost,127.0.0.1,mousehole.sirius.moonblade.work,mousehole.moonblade.work"
+        - name: MOUSEHOLE_ALLOWED_ORIGINS
+          value: "http://localhost:5010,https://mousehole.sirius.moonblade.work,https://mousehole.moonblade.work"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: 10
+          periodSeconds: 30
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: 5
+          periodSeconds: 10
