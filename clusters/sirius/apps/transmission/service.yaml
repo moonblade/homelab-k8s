@@ -10,11 +10,11 @@ spec:
       protocol: TCP
     - name: rpc
       port: 51413
-      targetPort: rpc
+      targetPort: torrent
       protocol: TCP
     - name: rpc-udp
       port: 51413
-      targetPort: rpc-udp
+      targetPort: torrent-udp
       protocol: UDP
   selector:
     app: transmission
