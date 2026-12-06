@@ -15,6 +15,7 @@ spec:
       labels:
         app: mousehole
     spec:
+      enableServiceLinks: false
       containers:
       - name: mousehole
         image: tmmrtn/mousehole:latest
