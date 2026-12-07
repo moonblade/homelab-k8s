@@ -628,7 +628,7 @@ async function submitAddTransaction() {
   const btn=document.getElementById('addSubmitBtn');
   btn.disabled=true; btn.textContent='Saving…';
   try {
-    const payload={transactions:[{type:'withdrawal',date,amount:String(amount),description:desc,source_name:account,...(addCatSelected?{category_name:addCatSelected}:{})}]};
+    const payload={transactions:[{type:'withdrawal',date,amount:String(amount),description:desc,source_name:account,currency_code:'INR',...(addCatSelected?{category_name:addCatSelected}:{})}]};
     const r=await api('/api/v1/transactions',{method:'POST',body:JSON.stringify(payload)});
     closeAddModal();
     setStatus('Added ✓ — refreshing…');
