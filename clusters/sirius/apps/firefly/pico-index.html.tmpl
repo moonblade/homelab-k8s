@@ -308,7 +308,7 @@ function setStatus(msg,isErr) { const el=document.getElementById("status"); el.t
 
 async function api(path,opts={}) {
   const ctrl=new AbortController();
-  const tid=setTimeout(()=>ctrl.abort(),10000);
+  const tid=setTimeout(()=>ctrl.abort(),30000);
   try {
     const r=await fetch(FIREFLY_URL+path,{...opts,signal:ctrl.signal,headers:{Authorization:"Bearer "+FIREFLY_TOKEN,Accept:"application/vnd.api+json","Content-Type":"application/json",...(opts.headers||{})}});
     clearTimeout(tid);
