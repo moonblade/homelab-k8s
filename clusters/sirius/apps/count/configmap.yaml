@@ -67,7 +67,9 @@ data:
           return parseFloat(count.toFixed(2)).toString();
         }
 
-        document.getElementById('count').textContent = getCount();
+        const isInf = window.location.hostname.startsWith('countinf');
+        const countStr = getCount();
+        document.getElementById('count').textContent = isInf ? '∞ + ' + countStr : countStr;
       </script>
     </body>
     </html>
