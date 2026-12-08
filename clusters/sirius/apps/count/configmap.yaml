@@ -1,0 +1,73 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: count-html
+data:
+  index.html: |
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+      <meta charset="UTF-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <title>Count</title>
+      <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          min-height: 100vh;
+          background: #0f0f0f;
+          font-family: 'Georgia', serif;
+        }
+        .counter {
+          text-align: center;
+          color: #ffffff;
+        }
+        .number {
+          font-size: 20vw;
+          font-weight: 700;
+          line-height: 1;
+          letter-spacing: -0.02em;
+        }
+        .heart {
+          font-size: 10vw;
+          margin-top: 0.2em;
+        }
+      </style>
+    </head>
+    <body>
+      <div class="counter">
+        <div class="number" id="count"></div>
+        <div class="heart">❤️</div>
+      </div>
+      <script>
+        // Start date: 2026-12-08 IST, count: 90, increment: 0.25/day
+        // Day boundary is IST midnight — compare calendar dates in IST
+        const START_COUNT = 90;
+        const INCREMENT = 0.25;
+        const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000; // +05:30
+
+        function toISTDateStr(date) {
+          const ist = new Date(date.getTime() + IST_OFFSET_MS);
+          return ist.toISOString().slice(0, 10); // 'YYYY-MM-DD'
+        }
+
+        function daysBetween(a, b) {
+          // Both are IST date strings 'YYYY-MM-DD'
+          const msA = new Date(a + 'T00:00:00Z').getTime();
+          const msB = new Date(b + 'T00:00:00Z').getTime();
+          return Math.floor((msB - msA) / (24 * 60 * 60 * 1000));
+        }
+
+        function getCount() {
+          const todayIST = toISTDateStr(new Date());
+          const days = Math.max(0, daysBetween('2026-12-08', todayIST));
+          const count = START_COUNT + days * INCREMENT;
+          return parseFloat(count.toFixed(2)).toString();
+        }
+
+        document.getElementById('count').textContent = getCount();
+      </script>
+    </body>
+    </html>
