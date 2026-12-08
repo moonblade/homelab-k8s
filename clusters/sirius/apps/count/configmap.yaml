@@ -1,0 +1,62 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: count-html
+data:
+  index.html: |
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+      <meta charset="UTF-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <title>Count</title>
+      <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          min-height: 100vh;
+          background: #0f0f0f;
+          font-family: 'Georgia', serif;
+        }
+        .counter {
+          text-align: center;
+          color: #ffffff;
+        }
+        .number {
+          font-size: 20vw;
+          font-weight: 700;
+          line-height: 1;
+          letter-spacing: -0.02em;
+        }
+        .heart {
+          font-size: 10vw;
+          margin-top: 0.2em;
+        }
+      </style>
+    </head>
+    <body>
+      <div class="counter">
+        <div class="number" id="count"></div>
+        <div class="heart">❤️</div>
+      </div>
+      <script>
+        // Start date: 2026-12-08, count: 90, increment: 0.25/day
+        const START_DATE = new Date('2026-12-08T00:00:00+05:30');
+        const START_COUNT = 90;
+        const INCREMENT = 0.25;
+
+        function getCount() {
+          const now = new Date();
+          const msPerDay = 24 * 60 * 60 * 1000;
+          const daysSinceStart = Math.floor((now - START_DATE) / msPerDay);
+          const count = START_COUNT + Math.max(0, daysSinceStart) * INCREMENT;
+          // Format: show up to 2 decimal places, strip trailing zeros
+          return parseFloat(count.toFixed(2)).toString();
+        }
+
+        document.getElementById('count').textContent = getCount();
+      </script>
+    </body>
+    </html>

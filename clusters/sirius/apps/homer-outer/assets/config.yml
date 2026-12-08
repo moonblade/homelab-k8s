@@ -205,6 +205,13 @@ services:
         type: Ping
         method: "HEAD"
         mode: "no-cors"
+      - name: "Count"
+        icon: "fas fa-heart"
+        subtitle: "The count"
+        url: "https://count.moonblade.work"
+        type: Ping
+        method: "HEAD"
+        mode: "no-cors"
       - name: "Blog"
         logo: "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/webp/ghost.webp"
         subtitle: "Blog on GitHub"

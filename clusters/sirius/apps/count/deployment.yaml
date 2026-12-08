@@ -1,0 +1,29 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: count
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: count
+  template:
+    metadata:
+      labels:
+        app: count
+    spec:
+      containers:
+        - name: count
+          image: nginx:alpine
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80
+              name: http
+          volumeMounts:
+            - name: html
+              mountPath: /usr/share/nginx/html/index.html
+              subPath: index.html
+      volumes:
+        - name: html
+          configMap:
+            name: count-html
