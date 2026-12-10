@@ -10,6 +10,10 @@ resources:
   - pico-service.yaml
   - pico-httproute.yaml
   - pico-secret-sealed.yaml
+  - pico-proxy-deployment.yaml
+  - pico-proxy-service.yaml
+  - pico-proxy-httproute.yaml
+  - pico-proxy-imageupdate.yaml
 
 configMapGenerator:
   - name: firefly-tracker-html

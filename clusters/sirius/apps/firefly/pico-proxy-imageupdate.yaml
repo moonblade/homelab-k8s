@@ -1,0 +1,23 @@
+apiVersion: image.toolkit.fluxcd.io/v1beta2
+kind: ImageRepository
+metadata:
+  name: pico-proxy
+  namespace: firefly
+spec:
+  image: ghcr.io/moonblade/pico-proxy
+  interval: 5m
+---
+apiVersion: image.toolkit.fluxcd.io/v1beta2
+kind: ImagePolicy
+metadata:
+  name: pico-proxy
+  namespace: firefly
+spec:
+  imageRepositoryRef:
+    name: pico-proxy
+  filterTags:
+    pattern: '^ts_(?P<ts>[0-9]+)$'
+    extract: '$ts'
+  policy:
+    numerical:
+      order: asc

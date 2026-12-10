@@ -1,0 +1,71 @@
+# yaml-language-server: $schema=https://goauthentik.io/blueprints/schema.json
+version: 1
+metadata:
+  name: app-pico-proxy
+  labels:
+    blueprints.goauthentik.io/description: "Pico API proxy — Authentik-protected gateway to pico-proxy service"
+entries:
+  # Full proxy provider — no skip_path_regex, no bypasses
+  # All requests require valid Authentik session before reaching pico-proxy
+  - model: authentik_providers_proxy.proxyprovider
+    id: pico-proxy-provider
+    state: present
+    identifiers:
+      name: Provider for Pico Proxy
+    attrs:
+      name: Provider for Pico Proxy
+      mode: proxy
+      external_host: https://picoapi.moonblade.work
+      internal_host: http://pico-proxy.firefly.svc.cluster.local:80
+      intercept_header_auth: false
+      access_token_validity: hours=24
+      refresh_token_validity: days=30
+      authentication_flow: !Find [authentik_flows.flow, [slug, google-login]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+
+  - model: authentik_core.application
+    id: pico-proxy-app
+    state: present
+    identifiers:
+      slug: pico-proxy
+    attrs:
+      name: Pico API Proxy
+      slug: pico-proxy
+      provider: !KeyOf pico-proxy-provider
+      policy_engine_mode: any
+      meta_launch_url: https://picoapi.moonblade.work
+
+  - model: authentik_policies.policybinding
+    id: pico-proxy-policy-binding
+    state: present
+    identifiers:
+      order: 0
+      target: !KeyOf pico-proxy-app
+    attrs:
+      policy: !Find [authentik_policies_expression.expressionpolicy, [name, "Has role \"admin\""]]
+      target: !KeyOf pico-proxy-app
+      order: 0
+      enabled: true
+      timeout: 30
+
+  - model: authentik_outposts.outpost
+    id: pico-proxy-outpost
+    state: present
+    identifiers:
+      name: Pico Proxy
+    attrs:
+      name: Pico Proxy
+      type: proxy
+      service_connection: !Find [authentik_outposts.kubernetesserviceconnection, [name, Local Kubernetes Cluster]]
+      providers:
+        - !KeyOf pico-proxy-provider
+      config:
+        authentik_host: https://login.moonblade.work/
+        kubernetes_namespace: authentik
+        kubernetes_replicas: 1
+        kubernetes_service_type: ClusterIP
+        kubernetes_disabled_components:
+          - Ingress
+        object_naming_template: ak-outpost-%(name)s
+        log_level: info

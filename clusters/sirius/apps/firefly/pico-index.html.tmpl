@@ -263,8 +263,10 @@
 </div>
 
 <script>
-const FIREFLY_URL   = "https://firefly.sirius.moonblade.work";
-const FIREFLY_TOKEN = "${FIREFLY_TOKEN}";
+// picoapi.moonblade.work: Authentik proxy → pico-proxy (FastAPI, in-cluster) → firefly-iii
+// Auth: Authentik session cookie (set by pico.moonblade.work SSO) carries to picoapi.moonblade.work
+// Firefly token lives server-side in pico-proxy only — never in the browser
+const FIREFLY_URL = "https://picoapi.moonblade.work";
 
 const CAT_ICONS = {
   "Bills":"🧾","Family":"👨‍👩‍👧","Food":"🍜","Food & Dining":"🍜",
@@ -310,7 +312,8 @@ async function api(path,opts={}) {
   const ctrl=new AbortController();
   const tid=setTimeout(()=>ctrl.abort(),30000);
   try {
-    const r=await fetch(FIREFLY_URL+path,{...opts,signal:ctrl.signal,headers:{Authorization:"Bearer "+FIREFLY_TOKEN,Accept:"application/vnd.api+json","Content-Type":"application/json",...(opts.headers||{})}});
+    // credentials:"include" sends the Authentik session cookie to picoapi.moonblade.work
+    const r=await fetch(FIREFLY_URL+path,{...opts,signal:ctrl.signal,credentials:"include",headers:{Accept:"application/vnd.api+json","Content-Type":"application/json",...(opts.headers||{})}});
     clearTimeout(tid);
     if (!r.ok) {
       let msg="HTTP "+r.status;
