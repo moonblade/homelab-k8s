@@ -10,9 +10,17 @@ resources:
   - pico-service.yaml
   - pico-httproute.yaml
   - pico-secret-sealed.yaml
+  - pico-proxy-deployment.yaml
+  - pico-proxy-service.yaml
+  - pico-proxy-httproute.yaml
 
 configMapGenerator:
   - name: firefly-tracker-html
     files:
       - index.html.tmpl=pico-index.html.tmpl
       - nginx.conf=pico-nginx.conf
+  - name: pico-proxy-nginx
+    options:
+      disableNameSuffixHash: true
+    files:
+      - nginx.conf.tmpl=pico-proxy-nginx.conf.tmpl

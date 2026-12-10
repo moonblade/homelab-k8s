@@ -418,6 +418,22 @@ spec:
       kind: Service
       name: ak-outpost-jellyfin
 ---
+# Pico Proxy (nginx API proxy for Pico UI)
+apiVersion: gateway.networking.k8s.io/v1beta1
+kind: ReferenceGrant
+metadata:
+  name: allow-pico-proxy-to-authentik
+  namespace: authentik
+spec:
+  from:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: firefly
+  to:
+    - group: ""
+      kind: Service
+      name: ak-outpost-pico-proxy
+---
 # Mousehole app
 apiVersion: gateway.networking.k8s.io/v1beta1
 kind: ReferenceGrant

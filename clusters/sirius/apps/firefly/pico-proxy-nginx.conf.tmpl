@@ -1,0 +1,40 @@
+server {
+  listen 80;
+
+  # Security: Defence-in-depth check.
+  # The REAL security gate is the Authentik outpost (ak-outpost-pico-proxy) which sits
+  # in front of this service on the internet-facing path. Unauthenticated internet
+  # requests never reach here — Authentik redirects them to login.moonblade.work.
+  #
+  # This check catches in-cluster lateral movement: if something inside the cluster
+  # hits pico-proxy.firefly.svc directly without going through Authentik, it won't
+  # have X-Authentik-Username set and will get a 401.
+  #
+  # NOTE: Authentik outpost OVERWRITES X-Authentik-* headers with the authenticated
+  # user's real values before forwarding, so client-spoofed values cannot pass through.
+  set $auth_user $http_x_authentik_username;
+  if ($auth_user = "") {
+    return 401 '{"error":"Unauthorized"}';
+  }
+
+  location / {
+    proxy_pass http://firefly-iii.firefly.svc.cluster.local:80;
+
+    # Inject Firefly PAT server-side — substituted at pod start by initContainer envsubst
+    # Never sent to or visible in the browser
+    proxy_set_header Authorization "Bearer ${FIREFLY_TOKEN}";
+
+    proxy_set_header Host "firefly-iii.firefly.svc.cluster.local";
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+
+    proxy_read_timeout 30s;
+    proxy_connect_timeout 5s;
+  }
+
+  location /healthz {
+    add_header Content-Type application/json;
+    return 200 '{"ok":true}';
+  }
+}
