@@ -21,18 +21,13 @@ spec:
         app.kubernetes.io/name: firefly-pico
     spec:
       initContainers:
-        - name: envsubst
+        - name: copy-html
           image: nginx:1.27-alpine
           command:
             - sh
             - -c
-            - envsubst '${FIREFLY_TOKEN}' < /tmpl/index.html.tmpl > /html/index.html
-          env:
-            - name: FIREFLY_TOKEN
-              valueFrom:
-                secretKeyRef:
-                  name: firefly-tracker-secret
-                  key: FIREFLY_TOKEN
+            # No envsubst needed — token is now server-side in pico-proxy, not in HTML
+            - cp /tmpl/index.html.tmpl /html/index.html
           volumeMounts:
             - name: tmpl
               mountPath: /tmpl
