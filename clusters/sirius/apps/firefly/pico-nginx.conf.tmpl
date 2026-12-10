@@ -1,0 +1,20 @@
+server {
+  listen 80;
+  root /usr/share/nginx/html;
+  index index.html;
+  add_header Access-Control-Allow-Private-Network "true" always;
+  add_header Access-Control-Allow-Origin "*" always;
+
+  # /api/* — proxy to Firefly in-cluster with server-side token injection.
+  # Same origin as pico.moonblade.work so no CORS issues.
+  # Token substituted at pod start by initContainer envsubst.
+  location /api/ {
+    proxy_pass http://firefly-iii.firefly.svc.cluster.local:80/api/;
+    proxy_set_header Authorization "Bearer ${FIREFLY_TOKEN}";
+    proxy_set_header Host "firefly-iii.firefly.svc.cluster.local";
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_read_timeout 30s;
+    proxy_connect_timeout 5s;
+  }
+}

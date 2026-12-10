@@ -263,10 +263,10 @@
 </div>
 
 <script>
-// picoapi.moonblade.work: Cloudflare → Authentik proxy → pico-proxy (nginx, in-cluster) → firefly-iii
-// Auth: Authentik session cookie (set by pico.moonblade.work SSO) carries to picoapi.moonblade.work
-// Firefly token is server-side only in pico-proxy — never in the browser
-const FIREFLY_URL = "https://picoapi.moonblade.work";
+// /api/ is proxied by the pico nginx itself to firefly-iii in-cluster.
+// Same origin as pico.moonblade.work — no CORS, no extra auth needed.
+// Firefly token is server-side in nginx conf only — never in the browser.
+const FIREFLY_URL = "";  // empty = same-origin relative URLs
 
 const CAT_ICONS = {
   "Bills":"🧾","Family":"👨‍👩‍👧","Food":"🍜","Food & Dining":"🍜",
@@ -312,9 +312,8 @@ async function api(path,opts={}) {
   const ctrl=new AbortController();
   const tid=setTimeout(()=>ctrl.abort(),30000);
   try {
-    // credentials:"include" sends the Authentik session cookie to picoapi.moonblade.work
-    // No Authorization header needed — token is injected by pico-proxy nginx server-side
-    const r=await fetch(FIREFLY_URL+path,{...opts,signal:ctrl.signal,credentials:"include",headers:{Accept:"application/vnd.api+json","Content-Type":"application/json",...(opts.headers||{})}});
+    // Relative URL — same origin, pico nginx proxies /api/* to firefly-iii with server-side token
+    const r=await fetch(FIREFLY_URL+path,{...opts,signal:ctrl.signal,headers:{Accept:"application/vnd.api+json","Content-Type":"application/json",...(opts.headers||{})}});
     clearTimeout(tid);
     if (!r.ok) {
       let msg="HTTP "+r.status;
