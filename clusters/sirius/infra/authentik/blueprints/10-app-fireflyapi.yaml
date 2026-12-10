@@ -1,0 +1,76 @@
+# yaml-language-server: $schema=https://goauthentik.io/blueprints/schema.json
+version: 1
+metadata:
+  name: app-fireflyapi
+  labels:
+    blueprints.goauthentik.io/description: "Firefly III API proxy for automated clients (Pico, Scriptable)"
+entries:
+  # Proxy provider for fireflyapi.moonblade.work
+  # skip_path_regex: /api/.* paths bypass Authentik auth entirely.
+  # Firefly's own Bearer token auth (PAT) still applies for all /api/ calls.
+  # Non-/api/ paths would redirect to Authentik login (never used by automated clients).
+  - model: authentik_providers_proxy.proxyprovider
+    id: fireflyapi-provider
+    state: present
+    identifiers:
+      name: Provider for Firefly API
+    attrs:
+      name: Provider for Firefly API
+      mode: proxy
+      external_host: https://fireflyapi.moonblade.work
+      internal_host: http://firefly-iii.firefly.svc.cluster.local:80
+      intercept_header_auth: true
+      skip_path_regex: "^/api/.*"
+      access_token_validity: hours=24
+      refresh_token_validity: days=30
+      authentication_flow: !Find [authentik_flows.flow, [slug, google-login]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+
+  - model: authentik_core.application
+    id: fireflyapi-app
+    state: present
+    identifiers:
+      slug: fireflyapi
+    attrs:
+      name: Firefly III API
+      slug: fireflyapi
+      provider: !KeyOf fireflyapi-provider
+      policy_engine_mode: any
+      meta_launch_url: https://fireflyapi.moonblade.work
+
+  - model: authentik_policies.policybinding
+    id: fireflyapi-policy-binding
+    state: present
+    identifiers:
+      order: 0
+      target: !KeyOf fireflyapi-app
+    attrs:
+      policy: !Find [authentik_policies_expression.expressionpolicy, [name, "Has role \"admin\""]]
+      target: !KeyOf fireflyapi-app
+      order: 0
+      enabled: true
+      timeout: 30
+
+  # Add this provider to the existing Firefly outpost (same pod, no new outpost needed)
+  - model: authentik_outposts.outpost
+    id: firefly-outpost
+    state: present
+    identifiers:
+      name: Firefly
+    attrs:
+      name: Firefly
+      type: proxy
+      service_connection: !Find [authentik_outposts.kubernetesserviceconnection, [name, Local Kubernetes Cluster]]
+      providers:
+        - !Find [authentik_providers_proxy.proxyprovider, [name, Provider for Firefly]]
+        - !KeyOf fireflyapi-provider
+      config:
+        authentik_host: https://login.moonblade.work/
+        kubernetes_namespace: authentik
+        kubernetes_replicas: 1
+        kubernetes_service_type: ClusterIP
+        kubernetes_disabled_components:
+          - Ingress
+        object_naming_template: ak-outpost-%(name)s
+        log_level: info

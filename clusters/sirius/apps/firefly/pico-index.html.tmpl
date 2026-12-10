@@ -263,7 +263,9 @@
 </div>
 
 <script>
-const FIREFLY_URL   = "https://firefly.sirius.moonblade.work";
+// fireflyapi.moonblade.work: Cloudflare tunnel → Authentik outpost → Firefly
+// /api/* paths have skip_path_regex in Authentik, so Bearer token goes straight to Firefly
+const FIREFLY_URL   = "https://fireflyapi.moonblade.work";
 const FIREFLY_TOKEN = "${FIREFLY_TOKEN}";
 
 const CAT_ICONS = {
