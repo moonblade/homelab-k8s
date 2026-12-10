@@ -84,6 +84,8 @@ spec:
             items:
               - key: index.html.tmpl
                 path: index.html.tmpl
+              - key: nginx.conf.tmpl
+                path: nginx.conf.tmpl
         - name: html
           emptyDir: {}
         - name: conf

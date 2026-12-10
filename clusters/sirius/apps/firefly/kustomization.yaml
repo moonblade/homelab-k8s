@@ -13,11 +13,8 @@ resources:
 
 configMapGenerator:
   - name: firefly-tracker-html
-    files:
-      - index.html.tmpl=pico-index.html.tmpl
-      - nginx.conf.tmpl=pico-nginx.conf.tmpl
-  - name: pico-proxy-nginx
     options:
       disableNameSuffixHash: true
     files:
-      - nginx.conf.tmpl=pico-proxy-nginx.conf.tmpl
+      - index.html.tmpl=pico-index.html.tmpl
+      - nginx.conf.tmpl=pico-nginx.conf.tmpl
