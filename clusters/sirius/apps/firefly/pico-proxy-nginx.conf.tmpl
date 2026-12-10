@@ -12,12 +12,19 @@ server {
   #
   # NOTE: Authentik outpost OVERWRITES X-Authentik-* headers with the authenticated
   # user's real values before forwarding, so client-spoofed values cannot pass through.
-  set $auth_user $http_x_authentik_username;
-  if ($auth_user = "") {
-    return 401 '{"error":"Unauthorized"}';
+  location /healthz {
+    add_header Content-Type application/json;
+    return 200 '{"ok":true}';
   }
 
   location / {
+    # Defence-in-depth: reject requests without Authentik-injected username header.
+    # Real gate is ak-outpost-pico-proxy; this catches in-cluster lateral movement.
+    set $auth_user $http_x_authentik_username;
+    if ($auth_user = "") {
+      return 401 '{"error":"Unauthorized"}';
+    }
+
     proxy_pass http://firefly-iii.firefly.svc.cluster.local:80;
 
     # Inject Firefly PAT server-side — substituted at pod start by initContainer envsubst
@@ -33,8 +40,4 @@ server {
     proxy_connect_timeout 5s;
   }
 
-  location /healthz {
-    add_header Content-Type application/json;
-    return 200 '{"ok":true}';
-  }
 }
