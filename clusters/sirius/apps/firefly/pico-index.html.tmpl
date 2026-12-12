@@ -340,7 +340,17 @@ async function fetchPages(path) {
 const CACHE_VERSION="v5";
 function cacheKey() { const {start}=monthRange(currentDate); return "pico_cache_"+CACHE_VERSION+"_"+start; }
 function loadCache() { try{const r=localStorage.getItem(cacheKey());return r?JSON.parse(r):null;}catch(e){return null;} }
-function saveCache(txRaw,catRaw,depRaw) { try{localStorage.setItem(cacheKey(),JSON.stringify({ts:Date.now(),txRaw,catRaw,depRaw}));}catch(e){} }
+function saveCache(txRaw,catRaw,depRaw) {
+  try {
+    // Evict all old pico cache keys before writing to avoid QuotaExceededError
+    const current=cacheKey();
+    Object.keys(localStorage).filter(k=>k.startsWith("pico_cache_")&&k!==current).forEach(k=>localStorage.removeItem(k));
+    localStorage.setItem(current,JSON.stringify({ts:Date.now(),txRaw,catRaw,depRaw}));
+  } catch(e) {
+    // If still full, nuke all pico keys and retry once
+    try { Object.keys(localStorage).filter(k=>k.startsWith("pico_cache_")).forEach(k=>localStorage.removeItem(k)); localStorage.setItem(cacheKey(),JSON.stringify({ts:Date.now(),txRaw,catRaw,depRaw})); } catch(e2) {}
+  }
+}
 
 function applyData(txRaw,catRaw,depRaw) {
   categoryNames=catRaw.map(c=>c.attributes.name).filter(n=>!JUNK_CATS.has(n)).sort();
