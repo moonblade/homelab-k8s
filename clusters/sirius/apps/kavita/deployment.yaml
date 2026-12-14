@@ -47,6 +47,9 @@ spec:
               readOnly: true
             - name: downloads-hardlinks
               mountPath: /downloads/hardlinks
+            - name: feeder-data
+              mountPath: /feeder
+              readOnly: true
       volumes:
         - name: config
           nfs:
@@ -62,4 +65,9 @@ spec:
           nfs:
             server: nfs.sirius.local
             path: /mnt/primary/root/downloads/complete/hardlinks
+            readOnly: true
+        - name: feeder-data
+          nfs:
+            server: nfs.sirius.local
+            path: /mnt/primary/root/feeder
             readOnly: true
