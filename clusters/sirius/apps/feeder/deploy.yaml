@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: feeder
-          image: ghcr.io/moonblade/feeder:ts_1797306384 # {"$imagepolicy": "feeder:feeder"}
+          image: ghcr.io/moonblade/feeder:ts_1797306711 # {"$imagepolicy": "feeder:feeder"}
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 9000
