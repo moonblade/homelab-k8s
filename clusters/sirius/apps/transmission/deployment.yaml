@@ -74,7 +74,7 @@ spec:
             subPath: settings-override.json
       containers:
       - name: transmission
-        image: linuxserver/transmission:4.1.4-r0-ls370
+        image: linuxserver/transmission:4.1.5-r0-ls374
         imagePullPolicy: IfNotPresent
         ports:
         - name: http
