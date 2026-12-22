@@ -1,0 +1,27 @@
+# Allow large file uploads (music/video can be several hundred MB)
+# Without this, nginx returns 413 Request Entity Too Large for files > 1MB (default)
+apiVersion: gateway.nginx.org/v1alpha1
+kind: ClientSettingsPolicy
+metadata:
+  name: nextexplorer-upload-external
+  namespace: nextexplorer
+spec:
+  targetRef:
+    group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: nextexplorer-external
+  body:
+    maxSize: "1g"
+---
+apiVersion: gateway.nginx.org/v1alpha1
+kind: ClientSettingsPolicy
+metadata:
+  name: nextexplorer-upload-internal
+  namespace: nextexplorer
+spec:
+  targetRef:
+    group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: nextexplorer-internal
+  body:
+    maxSize: "1g"
