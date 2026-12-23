@@ -12,9 +12,17 @@ spec:
       labels:
         app: flaresolverr
     spec:
+      volumes:
+        - name: dshm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Gi
       containers:
         - name: flaresolverr
           image: ghcr.io/flaresolverr/flaresolverr:latest
+          volumeMounts:
+            - name: dshm
+              mountPath: /dev/shm
           ports:
             - containerPort: 8191
           env:
