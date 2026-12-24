@@ -75,7 +75,6 @@ spec:
             - --tls-cert-file=/app-config/tls.cert
             - --tls-key-file=/app-config/tls.key
             - --server-control-username=control
-            - --without-password
           env:
             - name: USER
               value: kopia
