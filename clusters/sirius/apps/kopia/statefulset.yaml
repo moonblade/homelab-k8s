@@ -61,11 +61,6 @@ spec:
       containers:
         - name: kopia
           image: kopia/kopia:latest
-          env:
-            - name: USER
-              value: kopia
-            - name: KOPIA_CACHE_DIRECTORY
-              value: /app-config/cache
           args:
             - server
             - start
@@ -78,6 +73,10 @@ spec:
             - --server-control-username=control
             - --without-password
           env:
+            - name: USER
+              value: kopia
+            - name: KOPIA_CACHE_DIRECTORY
+              value: /app-config/cache
             - name: KOPIA_PASSWORD
               valueFrom:
                 secretKeyRef:
