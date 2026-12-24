@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: kopia
+  annotations:
+    # Fixed LAN IP so clients always connect to the same address.
+    # 192.168.1.210 reserved for kopia (adjust if already taken).
+    metallb.universe.tf/loadBalancerIPs: "192.168.1.210"
+spec:
+  selector:
+    app: kopia
+  ports:
+    - name: grpc
+      protocol: TCP
+      port: 51515
+      targetPort: 51515
+  type: LoadBalancer

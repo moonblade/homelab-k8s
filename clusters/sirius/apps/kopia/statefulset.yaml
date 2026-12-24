@@ -1,0 +1,118 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: kopia
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: kopia
+  serviceName: kopia
+  template:
+    metadata:
+      labels:
+        app: kopia
+    spec:
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+
+      initContainers:
+        # Initialise the kopia repository on first run; connect on subsequent runs.
+        # Uses --config-file pointing to the persistent config PVC so TLS cert +
+        # repository connection survive pod restarts.
+        - name: repo-init
+          image: kopia/kopia:latest
+          command:
+            - sh
+            - -c
+            - |
+              set -e
+              # Try connecting to an existing repository first
+              kopia --config-file=/app-config/repository.config \
+                    repository connect filesystem \
+                    --path=/backup-storage \
+                    --password="$KOPIA_PASSWORD" 2>/dev/null && exit 0
+              # First run: create the repository
+              echo "Repository not found, creating..."
+              kopia --config-file=/app-config/repository.config \
+                    repository create filesystem \
+                    --path=/backup-storage \
+                    --password="$KOPIA_PASSWORD"
+              echo "Repository created."
+          env:
+            - name: KOPIA_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: kopia-secret
+                  key: KOPIA_PASSWORD
+          volumeMounts:
+            - name: backup-storage
+              mountPath: /backup-storage
+            - name: kopia-config
+              mountPath: /app-config
+
+      containers:
+        - name: kopia
+          image: kopia/kopia:latest
+          args:
+            - server
+            - start
+            - --config-file=/app-config/repository.config
+            - --address=0.0.0.0:51515
+            - --tls-generate-cert
+            - --tls-cert-file=/app-config/tls.cert
+            - --tls-key-file=/app-config/tls.key
+            - --server-control-username=control
+            - --without-password
+          env:
+            - name: KOPIA_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: kopia-secret
+                  key: KOPIA_PASSWORD
+            - name: KOPIA_SERVER_CONTROL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: kopia-secret
+                  key: KOPIA_SERVER_CONTROL_PASSWORD
+          ports:
+            - containerPort: 51515
+              name: grpc
+          readinessProbe:
+            tcpSocket:
+              port: 51515
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: 51515
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          volumeMounts:
+            - name: backup-storage
+              mountPath: /backup-storage
+            - name: kopia-config
+              mountPath: /app-config
+
+      volumes:
+        # Backup repository data — TrueNAS primary/root/backups/kopia over NFS
+        # mapall_user=moonblade on TrueNAS ensures uid=1000 owns all files
+        - name: backup-storage
+          nfs:
+            server: nfs.sirius.local
+            path: /mnt/primary/root/backups/kopia
+            readOnly: false
+
+  # Persistent config volume per-pod: stores repository.config + TLS cert/key
+  # so they survive pod restarts and upgrades without regenerating certs.
+  volumeClaimTemplates:
+    - metadata:
+        name: kopia-config
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: local-path
+        resources:
+          requests:
+            storage: 100Mi
