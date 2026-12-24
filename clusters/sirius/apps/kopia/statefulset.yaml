@@ -35,13 +35,14 @@ spec:
                     repository connect filesystem \
                     --path=/backup-storage \
                     --password="$KOPIA_PASSWORD" 2>/dev/null && exit 0
-              # First run: create the repository
+              # First run: create the repository (--override-existing handles partial init leftovers)
               echo "Repository not found, creating..."
               kopia --config-file=/app-config/repository.config \
                     --log-dir=/app-config/logs \
                     repository create filesystem \
                     --path=/backup-storage \
-                    --password="$KOPIA_PASSWORD"
+                    --password="$KOPIA_PASSWORD" \
+                    --override-existing
               echo "Repository created."
           env:
             - name: KOPIA_PASSWORD
