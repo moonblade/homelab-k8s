@@ -41,8 +41,7 @@ spec:
                     --log-dir=/app-config/logs \
                     repository create filesystem \
                     --path=/backup-storage \
-                    --password="$KOPIA_PASSWORD" \
-                    --override-existing
+                    --password="$KOPIA_PASSWORD"
               echo "Repository created."
           env:
             - name: KOPIA_PASSWORD
