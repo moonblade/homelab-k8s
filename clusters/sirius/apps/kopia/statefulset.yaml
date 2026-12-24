@@ -80,7 +80,7 @@ spec:
                 $GENERATE_CERT \
                 --tls-cert-file=/app-config/tls.cert \
                 --tls-key-file=/app-config/tls.key \
-                --server-control-username=control
+                --server-control-username=kopia
           env:
             - name: USER
               value: kopia
