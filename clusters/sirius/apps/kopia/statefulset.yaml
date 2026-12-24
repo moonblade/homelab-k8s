@@ -31,12 +31,14 @@ spec:
               set -e
               # Try connecting to an existing repository first
               kopia --config-file=/app-config/repository.config \
+                    --log-dir=/app-config/logs \
                     repository connect filesystem \
                     --path=/backup-storage \
                     --password="$KOPIA_PASSWORD" 2>/dev/null && exit 0
               # First run: create the repository
               echo "Repository not found, creating..."
               kopia --config-file=/app-config/repository.config \
+                    --log-dir=/app-config/logs \
                     repository create filesystem \
                     --path=/backup-storage \
                     --password="$KOPIA_PASSWORD"
@@ -60,6 +62,7 @@ spec:
             - server
             - start
             - --config-file=/app-config/repository.config
+            - --log-dir=/app-config/logs
             - --address=0.0.0.0:51515
             - --tls-generate-cert
             - --tls-cert-file=/app-config/tls.cert
