@@ -65,16 +65,22 @@ spec:
       containers:
         - name: kopia
           image: kopia/kopia:latest
-          args:
-            - server
-            - start
-            - --config-file=/app-config/repository.config
-            - --log-dir=/app-config/logs
-            - --address=0.0.0.0:51515
-            - --tls-generate-cert
-            - --tls-cert-file=/app-config/tls.cert
-            - --tls-key-file=/app-config/tls.key
-            - --server-control-username=control
+          command:
+            - sh
+            - -c
+            - |
+              # Only generate TLS cert on first run; reuse on subsequent restarts
+              if [ ! -f /app-config/tls.cert ]; then
+                GENERATE_CERT="--tls-generate-cert"
+              fi
+              exec kopia server start \
+                --config-file=/app-config/repository.config \
+                --log-dir=/app-config/logs \
+                --address=0.0.0.0:51515 \
+                $GENERATE_CERT \
+                --tls-cert-file=/app-config/tls.cert \
+                --tls-key-file=/app-config/tls.key \
+                --server-control-username=control
           env:
             - name: USER
               value: kopia
