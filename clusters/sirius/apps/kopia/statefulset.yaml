@@ -29,18 +29,21 @@ spec:
             - -c
             - |
               set -e
+              export USER=kopia
               # Try connecting to an existing repository first
               kopia --config-file=/app-config/repository.config \
                     --log-dir=/app-config/logs \
                     repository connect filesystem \
                     --path=/backup-storage \
+                    --cache-directory=/app-config/cache \
                     --password="$KOPIA_PASSWORD" 2>/dev/null && exit 0
-              # First run: create the repository (--override-existing handles partial init leftovers)
+              # First run: create the repository
               echo "Repository not found, creating..."
               kopia --config-file=/app-config/repository.config \
                     --log-dir=/app-config/logs \
                     repository create filesystem \
                     --path=/backup-storage \
+                    --cache-directory=/app-config/cache \
                     --password="$KOPIA_PASSWORD"
               echo "Repository created."
           env:
@@ -58,6 +61,11 @@ spec:
       containers:
         - name: kopia
           image: kopia/kopia:latest
+          env:
+            - name: USER
+              value: kopia
+            - name: KOPIA_CACHE_DIRECTORY
+              value: /app-config/cache
           args:
             - server
             - start
