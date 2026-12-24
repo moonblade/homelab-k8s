@@ -52,6 +52,7 @@ configMapGenerator:
       - ./blueprints/10-app-transmission.yaml
       - ./blueprints/10-app-uptime-kuma.yaml
       - ./blueprints/10-app-mousehole.yaml
+      - ./blueprints/10-app-syncthing.yaml
 
 patchesStrategicMerge:
   - helm-release.yaml
