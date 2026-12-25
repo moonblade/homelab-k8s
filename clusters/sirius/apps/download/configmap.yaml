@@ -12,3 +12,5 @@ data:
   LABEL: downloads
   AUTH_MODE: "authentik"
   GOODREADS_ENABLED: "true"
+  AUDIOBOOK_DOWNLOAD_DIR: "/audiobooks"
+  AUDIOBOOK_TRACKERS: "audiobookbay,myanonamouse"

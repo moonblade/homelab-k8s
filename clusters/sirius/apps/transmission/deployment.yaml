@@ -92,6 +92,9 @@ spec:
         - name: nfsdownloads
           mountPath: /downloads
           mountPropagation: HostToContainer
+        - name: audiobooks
+          mountPath: /audiobooks
+          mountPropagation: HostToContainer
         envFrom:
           - secretRef:
               name: transmission-secret
@@ -117,6 +120,11 @@ spec:
         nfs:
           server: nfs.sirius.local
           path: /mnt/primary/root/downloads
+          readOnly: false
+      - name: audiobooks
+        nfs:
+          server: nfs.sirius.local
+          path: /mnt/primary/root/audiobooks
           readOnly: false
       - name: settings-override
         configMap:
