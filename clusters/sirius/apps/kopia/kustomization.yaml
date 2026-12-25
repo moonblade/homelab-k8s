@@ -7,3 +7,4 @@ resources:
   - ./service.yaml
   - ./dns.yaml
   - ./secret-sealed.yaml
+  - ./pvc.yaml

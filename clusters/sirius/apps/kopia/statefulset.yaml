@@ -131,7 +131,7 @@ spec:
         name: kopia-config
       spec:
         accessModes: ["ReadWriteOnce"]
-        storageClassName: local-path
+        storageClassName: nfs
         resources:
           requests:
             storage: 100Mi
