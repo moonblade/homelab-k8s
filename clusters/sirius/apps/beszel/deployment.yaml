@@ -72,15 +72,4 @@ spec:
         - name: data
           persistentVolumeClaim:
             claimName: beszel-data
----
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: beszel-data
-spec:
-  accessModes:
-    - ReadWriteOnce
-  storageClassName: local-path
-  resources:
-    requests:
-      storage: 5Gi
+
