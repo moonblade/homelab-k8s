@@ -24,7 +24,12 @@ spec:
 
     persistence:
       enabled: true
+      type: pvc
+      storageClassName: ""
+      accessModes:
+        - ReadWriteOnce
       size: 10Gi
+      existingClaim: grafana-nfs
 
     initChownData:
       enabled: false
@@ -33,6 +38,14 @@ spec:
       runAsUser: 472
       runAsGroup: 472
       fsGroup: 472
+
+    nodeSelector:
+      tier: low-priority
+
+    tolerations:
+      - key: tier
+        value: low-priority
+        effect: NoSchedule
 
     resources:
       limits:
