@@ -20,6 +20,12 @@ spec:
         app.kubernetes.io/instance: uptime-kuma
         app.kubernetes.io/name: uptime-kuma
     spec:
+      nodeSelector:
+        tier: low-priority
+      tolerations:
+        - key: tier
+          value: low-priority
+          effect: NoSchedule
       containers:
         - name: uptime-kuma
           image: louislam/uptime-kuma:2.2.1
@@ -68,15 +74,4 @@ spec:
         - name: data
           persistentVolumeClaim:
             claimName: uptime-kuma-data
----
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: uptime-kuma-data
-spec:
-  accessModes:
-    - ReadWriteOnce
-  storageClassName: local-path
-  resources:
-    requests:
-      storage: 5Gi
+

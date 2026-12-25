@@ -38,13 +38,6 @@ services:
         type: Ping
         method: "HEAD"
         mode: "no-cors"
-      - name: "Stremio"
-        logo: "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/webp/stremio.webp"
-        subtitle: "Streaming Server"
-        url: "https://stremio.moonblade.work"
-        type: Ping
-        method: "HEAD"
-        mode: "no-cors"
       - name: "Jackett"
         logo: "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/webp/jackett.webp"
         subtitle: "Torrent Indexer"
@@ -127,13 +120,6 @@ services:
   - name: "Automation"
     icon: "fas fa-robot"
     items:
-      - name: "n8n"
-        logo: "https://avatars.githubusercontent.com/u/45487711?s=200&v=4"
-        subtitle: "Workflow Automation"
-        url: "https://n8n.moonblade.work"
-        type: Ping
-        method: "HEAD"
-        mode: "no-cors"
       - name: "Home Assistant"
         logo: "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/webp/home-assistant.webp"
         subtitle: "Home Automation"
