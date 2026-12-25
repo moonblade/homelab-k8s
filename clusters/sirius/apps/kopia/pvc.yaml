@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: kopia-config-nfs-pv
+spec:
+  capacity:
+    storage: 100Mi
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  nfs:
+    server: nfs.sirius.local
+    path: /mnt/primary/root/storage/kopia-kopia-config
+  claimRef:
+    namespace: kopia
+    name: kopia-config-kopia-0
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: kopia-config-kopia-0
+  namespace: kopia
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: ""
+  resources:
+    requests:
+      storage: 100Mi
+  volumeName: kopia-config-nfs-pv
