@@ -139,7 +139,12 @@ kubectl --context siriusts get nodes
 
 ## NOTES
 
-- **Storage**: local-path-provisioner active, longhorn disabled (had issues)
+- **Storage**: Two StorageClasses available:
+  - `nfs` (default) — `nfs-subdir-external-provisioner` backed by TrueNAS (`nfs.sirius.local:/mnt/primary/root/storage`). Reclaim policy: Retain. Subdir pattern: `${namespace}-${pvcName}`. **Use this for all new PVCs.**
+  - `local-path` / `local-path-retain` — rancher local-path-provisioner, writes to sirius node local disk (`/mnt/primary/root/storage`). Not NFS-backed. Use only for scratch/ephemeral data.
+  - **PVC naming**: Always name PVCs after the app, not a generic name. e.g. `beszel-data`, `loki-storage`, `prometheus-data`. This ensures NFS subdirs are human-readable on TrueNAS.
+  - **Migration**: Existing PVCs on `local-path` (beszel, loki, prometheus, kopia, firefly-backup) will be migrated to `nfs` one by one.
+  - longhorn disabled (had issues)
 - **Cert challenges**: IPv6 was disabled in NixOS due to ACME challenge failures
 - **SSO**: Authentik for single sign-on, still being integrated
 - **External DNS**: Cloudflare via external-dns, filters by ingress annotations
