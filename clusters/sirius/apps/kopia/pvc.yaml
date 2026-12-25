@@ -10,7 +10,7 @@ spec:
   persistentVolumeReclaimPolicy: Retain
   nfs:
     server: nfs.sirius.local
-    path: /mnt/primary/root/storage/kopia-kopia-config
+    path: /mnt/primary/root/config/kopia
   claimRef:
     namespace: kopia
     name: kopia-config-kopia-0
