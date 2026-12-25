@@ -21,6 +21,7 @@ spec:
       persistentVolume:
         enabled: true
         size: 20Gi
+        existingClaim: prometheus-server
 
       retention: "30d"
 
