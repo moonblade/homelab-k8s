@@ -88,6 +88,7 @@ Note: Authentik outpost pods (in `authentik` namespace, named `ak-outpost-<app>`
 - **DO NOT use `image:latest`** - always pin to a specific version (semver or timestamp tags). The `latest` tag causes unnecessary image pulls and wastes bandwidth on a metered connection.
 - **ALWAYS set `imagePullPolicy: IfNotPresent`** - on all containers and initContainers in deployments, cronjobs, and any pod spec. Never omit this field.
 - **NEVER mix ingress controllers** without explicit IngressClass - both nginx-gateway-fabric and ingress-nginx exist
+- **DO NOT use `local-path` or `local-path-retain` StorageClass** for new PVCs — always use `nfs` (the default). local-path writes to node local disk and is not backed by TrueNAS.
 - **DO NOT use `suspend: true`** to disable apps — rename the bootstrap file to `.yaml.disabled` instead. `suspend: true` leaves resources running; the rename causes Flux to prune them cleanly.
 
 ## UNIQUE STYLES
@@ -141,7 +142,7 @@ kubectl --context siriusts get nodes
 
 - **Storage**: Two StorageClasses available:
   - `nfs` (default) — `nfs-subdir-external-provisioner` backed by TrueNAS (`nfs.sirius.local:/mnt/primary/root/storage`). Reclaim policy: Retain. Subdir pattern: `${namespace}-${pvcName}`. **Use this for all new PVCs.**
-  - `local-path` / `local-path-retain` — rancher local-path-provisioner, writes to sirius node local disk (`/mnt/primary/root/storage`). Not NFS-backed. Use only for scratch/ephemeral data.
+  - `local-path` / `local-path-retain` — rancher local-path-provisioner, writes to sirius node local disk. **DO NOT use** — not NFS-backed, data is not persisted on TrueNAS.
   - **PVC naming**: Always name PVCs after the app, not a generic name. e.g. `beszel-data`, `loki-storage`, `prometheus-data`. This ensures NFS subdirs are human-readable on TrueNAS.
   - **Migration**: Existing PVCs on `local-path` (beszel, loki, prometheus, kopia, firefly-backup) will be migrated to `nfs` one by one.
   - longhorn disabled (had issues)
