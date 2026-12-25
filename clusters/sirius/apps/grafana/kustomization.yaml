@@ -4,6 +4,7 @@ namespace: grafana
 resources:
   - helm-repo.yaml
   - helm-release.yaml
+  - pvc.yaml
   - secret-sealed.yaml
   - secret-oidc-sealed.yaml
   - dashboard-network.yaml
