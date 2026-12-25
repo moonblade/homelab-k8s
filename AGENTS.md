@@ -79,7 +79,7 @@ tolerations:
 
 For CronJobs the path is `spec.jobTemplate.spec.template.spec.nodeSelector` / `.tolerations`.
 
-Note: Authentik outpost pods (in `authentik` namespace, named `ak-outpost-<app>`) are managed by Authentik itself — they cannot be targeted via manifests. Apps using Authentik OAuth directly (like Grafana) have no outpost pod.
+Note: Authentik outpost pods (in `authentik` namespace, named `ak-outpost-<app>`) are spawned by Authentik based on blueprints in `clusters/sirius/infra/authentik/blueprints/10-app-*.yaml`. They cannot be given nodeSelector/tolerations via app manifests — Authentik controls their scheduling. These always stay on sirius. Apps using OAuth directly (like Grafana via `generic_oauth`) have no outpost pod at all.
 
 ## ANTI-PATTERNS (THIS PROJECT)
 
