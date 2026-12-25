@@ -12,6 +12,12 @@ spec:
       labels:
         app: flaresolverr
     spec:
+      nodeSelector:
+        tier: low-priority
+      tolerations:
+        - key: tier
+          value: low-priority
+          effect: NoSchedule
       volumes:
         - name: dshm
           emptyDir:
