@@ -449,3 +449,19 @@ spec:
     - group: ""
       kind: Service
       name: ak-outpost-syncthing
+---
+# Jellyseerr app
+apiVersion: gateway.networking.k8s.io/v1beta1
+kind: ReferenceGrant
+metadata:
+  name: allow-jellyseerr-to-authentik
+  namespace: authentik
+spec:
+  from:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: jellyseerr
+  to:
+    - group: ""
+      kind: Service
+      name: ak-outpost-jellyseerr
