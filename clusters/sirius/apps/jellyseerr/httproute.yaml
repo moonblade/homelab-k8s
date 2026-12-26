@@ -1,5 +1,5 @@
-# External: jellyseerr.moonblade.work via Cloudflare tunnel → authentik outpost (handles auth)
-# Note: ReferenceGrant is in clusters/sirius/infra/authentik/referencegrants.yaml
+# External: jellyseerr.moonblade.work via Cloudflare tunnel → jellyseerr directly
+# Auth handled by Jellyseerr itself (Jellyfin login) — no Authentik proxy needed
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -18,9 +18,8 @@ spec:
         type: PathPrefix
         value: /
     backendRefs:
-    - name: ak-outpost-jellyseerr
-      namespace: authentik
-      port: 9000
+    - name: jellyseerr
+      port: 80
 ---
 # Internal: jellyseerr.sirius.moonblade.work HTTP → HTTPS redirect
 apiVersion: gateway.networking.k8s.io/v1
