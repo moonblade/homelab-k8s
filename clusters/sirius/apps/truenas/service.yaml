@@ -25,7 +25,7 @@ subsets:
         protocol: TCP
 ---
 # BackendTLSPolicy: trust TrueNAS self-signed cert (CN=localhost, iXsystems)
-apiVersion: gateway.networking.k8s.io/v1alpha3
+apiVersion: gateway.networking.k8s.io/v1
 kind: BackendTLSPolicy
 metadata:
   name: truenas-tls
