@@ -17,21 +17,9 @@ spec:
             scheme: https
             statusCode: 301
 ---
-# SnippetsFilter: tell nginx to use HTTPS toward the backend (TrueNAS self-signed cert, skip verify)
-apiVersion: gateway.nginx.org/v1alpha1
-kind: SnippetsFilter
-metadata:
-  name: truenas-backend-tls
-spec:
-  snippets:
-    - context: http.server.location
-      value: |
-        proxy_ssl on;
-        proxy_ssl_verify off;
-        proxy_ssl_server_name on;
-        proxy_ssl_name localhost;
----
-# HTTPS → TrueNAS at 192.168.1.10:443 (nginx proxies over HTTPS, self-signed cert accepted)
+# HTTPS → TrueNAS at 192.168.1.10:80
+# Rewrite / → /ui/ to avoid TrueNAS's own redirect to http://192.168.1.10/ui/
+# (which would expose the internal IP to the browser)
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -44,16 +32,23 @@ spec:
   hostnames:
     - truenas.sirius.moonblade.work
   rules:
+    # Rewrite bare / to /ui/ so TrueNAS doesn't redirect to its own IP
+    - matches:
+        - path:
+            type: Exact
+            value: /
+      filters:
+        - type: RequestRedirect
+          requestRedirect:
+            path:
+              type: ReplaceFullPath
+              replaceFullPath: /ui/
+            statusCode: 302
+    # Everything else passes through to TrueNAS on port 80
     - matches:
         - path:
             type: PathPrefix
             value: /
-      filters:
-        - type: ExtensionRef
-          extensionRef:
-            group: gateway.nginx.org
-            kind: SnippetsFilter
-            name: truenas-backend-tls
       backendRefs:
         - name: truenas
-          port: 443
+          port: 80
