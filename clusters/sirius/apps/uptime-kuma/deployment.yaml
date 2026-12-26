@@ -38,9 +38,10 @@ spec:
             - name: data
               mountPath: /app/data
           livenessProbe:
-            exec:
-              command:
-                - extra/healthcheck
+            httpGet:
+              path: /
+              port: 3001
+              scheme: HTTP
             initialDelaySeconds: 180
             periodSeconds: 10
             timeoutSeconds: 2
