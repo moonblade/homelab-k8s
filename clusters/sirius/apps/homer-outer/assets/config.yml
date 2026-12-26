@@ -38,6 +38,13 @@ services:
         type: Ping
         method: "HEAD"
         mode: "no-cors"
+      - name: "Jellyseerr"
+        logo: "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/webp/jellyseerr.webp"
+        subtitle: "Media Request Manager"
+        url: "https://jellyseerr.moonblade.work"
+        type: Ping
+        method: "HEAD"
+        mode: "no-cors"
       - name: "Jackett"
         logo: "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/webp/jackett.webp"
         subtitle: "Torrent Indexer"
