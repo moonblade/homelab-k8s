@@ -15,6 +15,42 @@ spec:
     spec:
       securityContext:
         fsGroup: 1000
+      initContainers:
+        - name: patch-ssr
+          image: fallenbagel/jellyseerr:2.3.0
+          command:
+            - node
+            - -e
+            - |
+              const fs = require('fs');
+              // Copy original pages to emptyDir
+              const src = '/app/.next/server/pages';
+              const dst = '/patched-pages';
+              function copyDir(s, d) {
+                fs.mkdirSync(d, {recursive: true});
+                for (const f of fs.readdirSync(s)) {
+                  const sp = s+'/'+f, dp = d+'/'+f;
+                  if (fs.statSync(sp).isDirectory()) copyDir(sp, dp);
+                  else fs.copyFileSync(sp, dp);
+                }
+              }
+              copyDir(src, dst);
+              console.log('Copied pages to emptyDir');
+              // Apply patches: replace throw Error() with redirect in SSR getServerSideProps
+              const toFix = [
+                [dst+'/tv/[tvId].js', '{headers:e.req?.headers?.cookie?{cookie:e.req.headers.cookie}:void 0});if(!s.ok)throw Error();return', '{headers:e.req?.headers?.cookie?{cookie:e.req.headers.cookie}:void 0});if(!s.ok)return{redirect:{destination:"/login",permanent:false}};return'],
+                [dst+'/movie/[movieId].js', '{headers:e.req?.headers?.cookie?{cookie:e.req.headers.cookie}:void 0});if(!a.ok)throw Error();return', '{headers:e.req?.headers?.cookie?{cookie:e.req.headers.cookie}:void 0});if(!a.ok)return{redirect:{destination:"/login",permanent:false}};return'],
+                [dst+'/collection/[collectionId].js', '{headers:e.req?.headers?.cookie?{cookie:e.req.headers.cookie}:void 0});if(!t.ok)throw Error();return', '{headers:e.req?.headers?.cookie?{cookie:e.req.headers.cookie}:void 0});if(!t.ok)return{redirect:{destination:"/login",permanent:false}};return'],
+              ];
+              for (const [f, from, to] of toFix) {
+                let c = fs.readFileSync(f, 'utf8');
+                if (!c.includes(from)) { console.error('Pattern not found:', f); continue; }
+                fs.writeFileSync(f, c.replace(from, to));
+                console.log('Patched:', f);
+              }
+          volumeMounts:
+            - name: next-pages
+              mountPath: /patched-pages
       containers:
         - name: jellyseerr
           image: fallenbagel/jellyseerr:2.3.0
@@ -34,6 +70,9 @@ spec:
             - name: config
               mountPath: /app/config
               mountPropagation: HostToContainer
+            - name: next-pages
+              mountPath: /app/.next/server/pages
+              mountPropagation: HostToContainer
           readinessProbe:
             httpGet:
               path: /api/v1/status
@@ -46,3 +85,5 @@ spec:
             server: nfs.sirius.local
             path: /mnt/primary/root/config/jellyseerr
             readOnly: false
+        - name: next-pages
+          emptyDir: {}
