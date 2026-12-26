@@ -45,6 +45,20 @@ services:
         type: Ping
         method: "HEAD"
         mode: "no-cors"
+      - name: "Radarr"
+        logo: "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/webp/radarr.webp"
+        subtitle: "Movie Downloader"
+        url: "https://radarr.sirius.moonblade.work"
+        type: Ping
+        method: "HEAD"
+        mode: "no-cors"
+      - name: "Sonarr"
+        logo: "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/webp/sonarr.webp"
+        subtitle: "TV Downloader"
+        url: "https://sonarr.sirius.moonblade.work"
+        type: Ping
+        method: "HEAD"
+        mode: "no-cors"
       - name: "Jackett"
         logo: "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/webp/jackett.webp"
         subtitle: "Torrent Indexer"

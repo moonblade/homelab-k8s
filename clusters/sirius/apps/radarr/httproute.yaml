@@ -1,0 +1,55 @@
+# Internal: radarr.sirius.moonblade.work HTTP → HTTPS redirect
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: radarr-internal-redirect
+  namespace: radarr
+spec:
+  parentRefs:
+  - name: main-gateway
+    namespace: nginx-gateway
+    sectionName: http
+  hostnames:
+  - radarr.sirius.moonblade.work
+  rules:
+  - filters:
+    - type: RequestRedirect
+      requestRedirect:
+        scheme: https
+        statusCode: 301
+---
+# Internal: radarr.sirius.moonblade.work HTTPS → radarr service
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: radarr-internal
+  namespace: radarr
+spec:
+  parentRefs:
+  - name: main-gateway
+    namespace: nginx-gateway
+    sectionName: https
+  hostnames:
+  - radarr.sirius.moonblade.work
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /
+    backendRefs:
+    - name: radarr
+      port: 80
+---
+# DNS for internal route
+apiVersion: externaldns.k8s.io/v1alpha1
+kind: DNSEndpoint
+metadata:
+  name: radarr-internal-dns
+  namespace: radarr
+spec:
+  endpoints:
+  - dnsName: radarr.sirius.moonblade.work
+    recordTTL: 60
+    recordType: CNAME
+    targets:
+    - gateway.sirius.moonblade.work
