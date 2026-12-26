@@ -17,7 +17,21 @@ spec:
             scheme: https
             statusCode: 301
 ---
-# HTTPS → TrueNAS at 192.168.1.10:443 (backend TLS verified via BackendTLSPolicy)
+# SnippetsFilter: tell nginx to use HTTPS toward the backend (TrueNAS self-signed cert, skip verify)
+apiVersion: gateway.nginx.org/v1alpha1
+kind: SnippetsFilter
+metadata:
+  name: truenas-backend-tls
+spec:
+  snippets:
+    - context: http.server.location
+      value: |
+        proxy_ssl on;
+        proxy_ssl_verify off;
+        proxy_ssl_server_name on;
+        proxy_ssl_name localhost;
+---
+# HTTPS → TrueNAS at 192.168.1.10:443 (nginx proxies over HTTPS, self-signed cert accepted)
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -34,6 +48,12 @@ spec:
         - path:
             type: PathPrefix
             value: /
+      filters:
+        - type: ExtensionRef
+          extensionRef:
+            group: gateway.nginx.org
+            kind: SnippetsFilter
+            name: truenas-backend-tls
       backendRefs:
         - name: truenas
           port: 443
