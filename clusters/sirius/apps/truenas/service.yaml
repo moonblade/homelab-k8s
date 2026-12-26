@@ -1,14 +1,16 @@
-# ExternalName-style proxy for TrueNAS SCALE at 192.168.1.10:443
+# Proxy for TrueNAS SCALE at 192.168.1.10:80
 # No pod — TrueNAS runs directly on Hades (Proxmox VM), not in k8s.
+# Using port 80 (HTTP): TrueNAS serves /ui/ fine on HTTP; the gateway-to-backend
+# hop is LAN-only so plain HTTP is acceptable here.
 apiVersion: v1
 kind: Service
 metadata:
   name: truenas
 spec:
   ports:
-    - name: https
-      port: 443
-      targetPort: 443
+    - name: http
+      port: 80
+      targetPort: 80
       protocol: TCP
   clusterIP: None
 ---
@@ -20,7 +22,6 @@ subsets:
   - addresses:
       - ip: 192.168.1.10
     ports:
-      - name: https
-        port: 443
+      - name: http
+        port: 80
         protocol: TCP
-
