@@ -1,0 +1,55 @@
+# Internal: sonarr.sirius.moonblade.work HTTP → HTTPS redirect
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: sonarr-internal-redirect
+  namespace: sonarr
+spec:
+  parentRefs:
+  - name: main-gateway
+    namespace: nginx-gateway
+    sectionName: http
+  hostnames:
+  - sonarr.sirius.moonblade.work
+  rules:
+  - filters:
+    - type: RequestRedirect
+      requestRedirect:
+        scheme: https
+        statusCode: 301
+---
+# Internal: sonarr.sirius.moonblade.work HTTPS → sonarr service
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: sonarr-internal
+  namespace: sonarr
+spec:
+  parentRefs:
+  - name: main-gateway
+    namespace: nginx-gateway
+    sectionName: https
+  hostnames:
+  - sonarr.sirius.moonblade.work
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /
+    backendRefs:
+    - name: sonarr
+      port: 80
+---
+# DNS for internal route
+apiVersion: externaldns.k8s.io/v1alpha1
+kind: DNSEndpoint
+metadata:
+  name: sonarr-internal-dns
+  namespace: sonarr
+spec:
+  endpoints:
+  - dnsName: sonarr.sirius.moonblade.work
+    recordTTL: 60
+    recordType: CNAME
+    targets:
+    - gateway.sirius.moonblade.work

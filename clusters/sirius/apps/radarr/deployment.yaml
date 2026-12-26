@@ -1,0 +1,64 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: radarr
+spec:
+  replicas: 1
+  revisionHistoryLimit: 1
+  selector:
+    matchLabels:
+      app: radarr
+  template:
+    metadata:
+      labels:
+        app: radarr
+    spec:
+      securityContext:
+        fsGroup: 1000
+      containers:
+        - name: radarr
+          image: lscr.io/linuxserver/radarr:5.18.4
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 7878
+              protocol: TCP
+              name: http
+          env:
+            - name: PUID
+              value: "1000"
+            - name: PGID
+              value: "1000"
+            - name: TZ
+              value: Asia/Calcutta
+          volumeMounts:
+            - name: config
+              mountPath: /config
+              mountPropagation: HostToContainer
+            - name: downloads
+              mountPath: /downloads
+              mountPropagation: HostToContainer
+            - name: movies
+              mountPath: /movies
+              mountPropagation: HostToContainer
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 7878
+            initialDelaySeconds: 15
+            periodSeconds: 10
+      volumes:
+        - name: config
+          nfs:
+            server: nfs.sirius.local
+            path: /mnt/primary/root/config/radarr
+            readOnly: false
+        - name: downloads
+          nfs:
+            server: nfs.sirius.local
+            path: /mnt/primary/root/downloads
+            readOnly: false
+        - name: movies
+          nfs:
+            server: nfs.sirius.local
+            path: /mnt/primary/root/downloads/complete/movies
+            readOnly: false
