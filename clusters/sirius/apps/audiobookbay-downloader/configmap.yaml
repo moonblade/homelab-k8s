@@ -16,3 +16,4 @@ data:
   EBOOK_JACKETT_INDEXER: "ebookbay"
   EBOOK_LABEL: "ebook"
   AUDIOBOOK_DOWNLOAD_DIR: "/audiobooks"
+  SHOW_TRACKER_FILTER: "false"
