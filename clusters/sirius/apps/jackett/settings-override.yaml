@@ -6,6 +6,6 @@ data:
   settings-override.json: |
     {
       "APIKey": "798f53b2fa9716dc614a6ea35d6dcd5e",
-      "FlareSolverrUrl": "http://flaresolverr.jackett.svc.cluster.local:8191",
+      "FlareSolverrUrl": "http://flaresolverr.feeder.svc.cluster.local:8191",
       "FlareSolverrMaxTimeout": 60000
     }

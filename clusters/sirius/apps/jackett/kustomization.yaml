@@ -6,5 +6,4 @@ resources:
   - service.yaml
   - httproute.yaml
   - settings-override.yaml
-  - flaresolverr.yaml
 
