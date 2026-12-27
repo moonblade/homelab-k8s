@@ -36,6 +36,42 @@ spec:
               }
               copyDir(src, dst);
               console.log('Copied pages to emptyDir');
+              // Patch 1: externalapi.js - replace global fetch with TLS1.2 node:https wrapper
+              // so TMDB calls don't hang (undici/fetch uses TLS1.3 which Cloudflare resets)
+              const extApi = '/app/dist/api/externalapi.js';
+              const tlsPatch = `
+// === TLS1.2 fetch wrapper for external HTTPS ===
+(function(){
+  const https=require('https'),http=require('http'),_orig=globalThis.fetch;
+  function tls12Fetch(urlStr,opts){
+    opts=opts||{};
+    return new Promise(function(resolve,reject){
+      var p=new URL(urlStr),isH=p.protocol==='https:',lib=isH?https:http;
+      var body=opts.body,hdrs=Object.assign({},opts.headers||{});
+      if(body)hdrs['Content-Length']=Buffer.byteLength(body);
+      var r=lib.request({hostname:p.hostname,port:parseInt(p.port)||(isH?443:80),path:p.pathname+p.search,method:opts.method||'GET',headers:hdrs,minVersion:'TLSv1.2',maxVersion:'TLSv1.2'},function(res){
+        var c=[];res.on('data',function(d){c.push(d);});res.on('end',function(){
+          var t=Buffer.concat(c).toString();
+          resolve({ok:res.statusCode>=200&&res.statusCode<300,status:res.statusCode,statusText:res.statusMessage||'',headers:{get:function(h){return res.headers[h.toLowerCase()];}},text:function(){return Promise.resolve(t);},json:function(){try{return Promise.resolve(JSON.parse(t));}catch(e){return Promise.reject(e);}},blob:function(){return Promise.resolve(t);}});
+        });res.on('error',reject);
+      });
+      r.on('error',reject);r.setTimeout(30000,function(){r.destroy(new Error('timeout'));});
+      if(body)r.write(body);r.end();
+    });
+  }
+  globalThis.fetch=function(url,opts){
+    var s=typeof url==='string'?url:(url&&url.toString?url.toString():'');
+    if(s.startsWith('https://')&&!s.includes('localhost')&&!s.includes('127.0.0.1')&&!s.includes('.svc.cluster')&&!s.includes('.svc.local'))return tls12Fetch(s,opts);
+    return _orig(url,opts);
+  };
+})();
+// === end TLS1.2 patch ===
+`;
+              let extContent = fs.readFileSync(extApi,'utf8');
+              if (!extContent.includes('tls12Fetch')) {
+                fs.writeFileSync(extApi, tlsPatch + '\n' + extContent);
+                console.log('Patched: externalapi.js (TLS1.2 fetch)');
+              }
               // Apply patches: replace throw Error() with redirect in SSR getServerSideProps
               const toFix = [
                 [dst+'/tv/[tvId].js', '{headers:e.req?.headers?.cookie?{cookie:e.req.headers.cookie}:void 0});if(!s.ok)throw Error();return', '{headers:e.req?.headers?.cookie?{cookie:e.req.headers.cookie}:void 0});if(!s.ok)return{redirect:{destination:"/login",permanent:false}};return'],
