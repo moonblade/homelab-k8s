@@ -37,9 +37,6 @@ spec:
             - name: downloads
               mountPath: /downloads
               mountPropagation: HostToContainer
-            - name: movies
-              mountPath: /movies
-              mountPropagation: HostToContainer
           readinessProbe:
             httpGet:
               path: /
@@ -56,9 +53,4 @@ spec:
           nfs:
             server: nfs.sirius.local
             path: /mnt/primary/root/downloads
-            readOnly: false
-        - name: movies
-          nfs:
-            server: nfs.sirius.local
-            path: /mnt/primary/root/downloads/complete/movies
             readOnly: false
