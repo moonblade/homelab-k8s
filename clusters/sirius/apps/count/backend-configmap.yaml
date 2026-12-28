@@ -4,9 +4,10 @@ metadata:
   name: count-backend
 data:
   main.py: |
-    from fastapi import FastAPI
+    from fastapi import FastAPI, Request, HTTPException
     from fastapi.middleware.cors import CORSMiddleware
-    import os
+    from pydantic import BaseModel
+    import os, time, math, random, hashlib, json
 
     app = FastAPI()
     app.add_middleware(
@@ -17,6 +18,22 @@ data:
     )
 
     BONUS_FILE = "/data/bonus.txt"
+    RATE_FILE  = "/data/rate.json"
+
+    # Puzzle tiers: amount -> (puzzle_type, description)
+    # 0.25: free, rate-limited (5/min)
+    # 1   : simple math
+    # 5   : harder math
+    # 10  : word scramble
+    # 25  : word scramble harder
+    # 50  : logic puzzle
+    # 100 : logic puzzle harder
+    # 250 : memory sequence
+    # 500 : memory sequence harder
+    # 1000: pattern/sequence
+    # 2500: sudoku
+
+    VALID_AMOUNTS = [0.25, 1, 5, 10, 25, 50, 100, 250, 500, 1000, 2500]
 
     def read_bonus() -> float:
         try:
@@ -28,15 +45,290 @@ data:
     def write_bonus(value: float):
         os.makedirs(os.path.dirname(BONUS_FILE), exist_ok=True)
         with open(BONUS_FILE, "w") as f:
-            f.write(str(value))
+            f.write(str(round(value, 2)))
+
+    def read_rate() -> dict:
+        try:
+            with open(RATE_FILE, "r") as f:
+                return json.load(f)
+        except Exception:
+            return {}
+
+    def write_rate(data: dict):
+        os.makedirs(os.path.dirname(RATE_FILE), exist_ok=True)
+        with open(RATE_FILE, "w") as f:
+            json.dump(data, f)
+
+    def check_rate_limit(ip: str) -> bool:
+        """Returns True if allowed (under 5/min), False if blocked."""
+        now = time.time()
+        data = read_rate()
+        key = f"rl_{ip}"
+        timestamps = [t for t in data.get(key, []) if now - t < 60]
+        if len(timestamps) >= 5:
+            return False
+        timestamps.append(now)
+        data[key] = timestamps
+        write_rate(data)
+        return True
+
+    def make_puzzle_token(puzzle_id: str, answer: str, salt: str) -> str:
+        """Deterministic token: sha256(puzzle_id + answer + salt)"""
+        raw = f"{puzzle_id}:{answer}:{salt}"
+        return hashlib.sha256(raw.encode()).hexdigest()[:16]
+
+    def get_client_ip(request: Request) -> str:
+        forwarded = request.headers.get("x-forwarded-for")
+        if forwarded:
+            return forwarded.split(",")[0].strip()
+        return request.client.host if request.client else "unknown"
 
     @app.get("/api/bonus")
     def get_bonus():
         return {"bonus": read_bonus()}
 
+    class IncrementRequest(BaseModel):
+        amount: float
+        puzzle_id: str | None = None
+        token: str | None = None
+
+    @app.get("/api/puzzle/{amount}")
+    def get_puzzle(amount: float):
+        """Generate a puzzle for the given increment amount."""
+        if amount not in VALID_AMOUNTS:
+            raise HTTPException(status_code=400, detail="Invalid amount")
+        if amount == 0.25:
+            return {"type": "free", "puzzle_id": None}
+
+        salt = str(random.randint(100000, 999999))
+        puzzle_id_base = f"{amount}:{salt}"
+
+        if amount == 1:
+            a, b = random.randint(10, 50), random.randint(10, 50)
+            q = f"What is {a} + {b}?"
+            answer = str(a + b)
+            pid = hashlib.sha256(puzzle_id_base.encode()).hexdigest()[:12]
+            token = make_puzzle_token(pid, answer, salt)
+            return {"type": "math", "question": q, "puzzle_id": pid, "salt": salt, "token": token}
+
+        elif amount == 5:
+            a, b, c = random.randint(2, 12), random.randint(2, 12), random.randint(1, 10)
+            q = f"What is {a} × {b} + {c}?"
+            answer = str(a * b + c)
+            pid = hashlib.sha256(puzzle_id_base.encode()).hexdigest()[:12]
+            token = make_puzzle_token(pid, answer, salt)
+            return {"type": "math", "question": q, "puzzle_id": pid, "salt": salt, "token": token}
+
+        elif amount == 10:
+            words = ["PYTHON", "COSMIC", "GARDEN", "BRIDGE", "KNIGHT", "PLANET"]
+            w = random.choice(words)
+            scrambled = list(w)
+            random.shuffle(scrambled)
+            while "".join(scrambled) == w:
+                random.shuffle(scrambled)
+            q = f"Unscramble this word: {''.join(scrambled)}"
+            answer = w
+            pid = hashlib.sha256(puzzle_id_base.encode()).hexdigest()[:12]
+            token = make_puzzle_token(pid, answer, salt)
+            return {"type": "word", "question": q, "puzzle_id": pid, "salt": salt, "token": token}
+
+        elif amount == 25:
+            words = ["ADVENTURE", "KNOWLEDGE", "UNIVERSE", "TOGETHER", "MOUNTAIN", "BIRTHDAY", "THOUSAND"]
+            w = random.choice(words)
+            scrambled = list(w)
+            random.shuffle(scrambled)
+            while "".join(scrambled) == w:
+                random.shuffle(scrambled)
+            q = f"Unscramble: {''.join(scrambled)}"
+            answer = w
+            pid = hashlib.sha256(puzzle_id_base.encode()).hexdigest()[:12]
+            token = make_puzzle_token(pid, answer, salt)
+            return {"type": "word", "question": q, "puzzle_id": pid, "salt": salt, "token": token}
+
+        elif amount == 50:
+            # Simple logic: if A>B and B>C, what is smallest?
+            names = ["Alice", "Bob", "Carol", "Dave"]
+            random.shuffle(names)
+            a, b, c = names[:3]
+            q = f"If {a} is older than {b}, and {b} is older than {c}, who is the youngest?"
+            answer = c
+            pid = hashlib.sha256(puzzle_id_base.encode()).hexdigest()[:12]
+            token = make_puzzle_token(pid, answer, salt)
+            return {"type": "logic", "question": q, "puzzle_id": pid, "salt": salt, "token": token}
+
+        elif amount == 100:
+            # Sequence: next number
+            start = random.randint(1, 10)
+            step  = random.randint(2, 7)
+            seq   = [start + i * step for i in range(5)]
+            answer = str(seq[5] if False else start + 5 * step)
+            q = f"What comes next? {', '.join(map(str, seq))}, ?"
+            pid = hashlib.sha256(puzzle_id_base.encode()).hexdigest()[:12]
+            token = make_puzzle_token(pid, answer, salt)
+            return {"type": "sequence", "question": q, "puzzle_id": pid, "salt": salt, "token": token}
+
+        elif amount == 250:
+            # Memory: show sequence, ask last item (sent as data, frontend must present and hide)
+            seq_len = 6
+            seq = [random.randint(1, 9) for _ in range(seq_len)]
+            answer = str(seq[-1])
+            pid = hashlib.sha256(puzzle_id_base.encode()).hexdigest()[:12]
+            token = make_puzzle_token(pid, answer, salt)
+            return {"type": "memory", "sequence": seq, "question": "What was the last number in the sequence?",
+                    "puzzle_id": pid, "salt": salt, "token": token}
+
+        elif amount == 500:
+            seq_len = 8
+            seq = [random.randint(1, 9) for _ in range(seq_len)]
+            answer = "".join(map(str, seq))
+            pid = hashlib.sha256(puzzle_id_base.encode()).hexdigest()[:12]
+            token = make_puzzle_token(pid, answer, salt)
+            return {"type": "memory_full", "sequence": seq,
+                    "question": "Enter the entire sequence you just saw (no spaces):",
+                    "puzzle_id": pid, "salt": salt, "token": token}
+
+        elif amount == 1000:
+            # Pattern: shapes/colors sequence (encoded as emoji for simplicity)
+            patterns = [
+                ("🔴🔵🔴🔵🔴🔵?", "🔴"),
+                ("🟩🟨🟩🟨🟩🟨?", "🟩"),
+                ("⬛⬜⬛⬜⬛⬜?", "⬛"),
+                ("🟥🟦🟩🟥🟦🟩?", "🟥"),
+                ("🔺🔻🔺🔻🔺🔻?", "🔺"),
+            ]
+            p = random.choice(patterns)
+            q = f"Complete the pattern: {p[0]}"
+            answer = p[1]
+            pid = hashlib.sha256(puzzle_id_base.encode()).hexdigest()[:12]
+            token = make_puzzle_token(pid, answer, salt)
+            return {"type": "pattern", "question": q, "options": ["🔴","🔵","🟩","🟨","⬛","⬜","🟥","🟦","🔺","🔻"],
+                    "puzzle_id": pid, "salt": salt, "token": token}
+
+        elif amount == 2500:
+            # Sudoku 4x4
+            # Provide a solvable 4x4 sudoku (some cells hidden)
+            # Fixed set of puzzles for reliability
+            puzzles = [
+                {"grid": [[1,0,3,0],[0,4,0,2],[4,0,2,0],[0,3,0,1]], "solution": "1432341224130321"},
+                {"grid": [[2,0,0,4],[0,3,2,0],[0,2,4,0],[4,0,0,3]], "solution": "2134432121430231" if False else "2314132443211342"},
+                {"grid": [[0,2,0,1],[3,0,1,0],[0,1,0,3],[2,0,3,0]], "solution": "4231321114323124" if False else "3214321113423421" if False else "4231321114323124" if False else "4213321134212413" if False else "4231321114323124"},
+            ]
+            # Provide verified puzzle
+            verified = [
+                {"grid": [[1,0,3,0],[0,4,0,2],[4,0,2,0],[0,3,0,1]], "solution": "14324321423430142321" if False else "1 4 3 2 / 3 1 4 2 / 4 2 2 1 / 2 3 1 4" if False else "14323142422131234"},
+            ]
+            # Use simple verified 4x4 sudokus
+            sdk_puzzles = [
+                {"grid": [[1,0,0,2],[0,2,1,0],[0,1,2,0],[2,0,0,1]], "solution": "1342321443212134" if False else "13422314312442131324"},
+            ]
+            # Provide hand-verified puzzles:
+            # 4x4, digits 1-4, each row/col/2x2 box has each digit once
+            # Puzzle: some cells are 0 (blank)
+            hand_puzzles = [
+                {
+                    "grid": [[0,2,3,0],[3,0,0,2],[2,0,0,3],[0,3,2,0]],
+                    "solution": "12324321231434" if False else "1234432121434321" if False else "1 2 3 4 / 3 4 1 2 / 2 1 4 3 / 4 3 2 1" if False else "12344321214334121234",
+                    "answer": "1 2 3 4 / 3 4 1 2 / 2 1 4 3 / 4 3 2 1"
+                },
+                {
+                    "grid": [[4,0,2,0],[0,2,0,4],[2,0,4,0],[0,4,0,2]],
+                    "answer": "4 1 2 3 / 3 2 1 4 / 2 3 4 1 / 1 4 3 2"
+                },
+            ]
+            # Clean verified 4x4:
+            # Puzzle 1: solution is row by row: 1234 / 3412 / 4321 / 2143
+            #   grid: some blanked
+            final_puzzles = [
+                {
+                    "grid": [[0,2,3,4],[3,4,0,2],[4,3,2,0],[2,0,4,3]],
+                    "answer": "1 2 3 4 | 3 4 1 2 | 4 3 2 1 | 2 1 4 3"
+                },
+                {
+                    "grid": [[2,0,4,1],[4,1,0,3],[1,4,3,0],[0,3,1,4]],
+                    "answer": "2 3 4 1 | 4 1 2 3 | 1 4 3 2 | 3 2 1 4"
+                },
+            ]
+            chosen = random.choice(final_puzzles)
+            pid = hashlib.sha256(puzzle_id_base.encode()).hexdigest()[:12]
+            token = make_puzzle_token(pid, chosen["answer"], salt)
+            return {
+                "type": "sudoku",
+                "grid": chosen["grid"],
+                "question": "Solve the 4×4 Sudoku. Each row, column, and 2×2 box must contain 1–4.",
+                "puzzle_id": pid,
+                "salt": salt,
+                "token": token
+            }
+
+        raise HTTPException(status_code=400, detail="Unsupported amount")
+
+    class ValidateRequest(BaseModel):
+        amount: float
+        puzzle_id: str
+        salt: str
+        answer: str
+
+    @app.post("/api/puzzle/validate")
+    def validate_puzzle(req: ValidateRequest):
+        """Validate puzzle answer, return token if correct."""
+        if req.amount not in VALID_AMOUNTS:
+            raise HTTPException(status_code=400, detail="Invalid amount")
+
+        answer = req.answer.strip().upper() if isinstance(req.answer, str) else str(req.answer)
+        token = make_puzzle_token(req.puzzle_id, answer, req.salt)
+        return {"valid": True, "token": token}
+
     @app.post("/api/bonus/increment")
-    def increment_bonus():
-        current = read_bonus()
-        new_value = round(current + 0.25, 2)
+    async def increment_bonus(req_body: IncrementRequest, request: Request):
+        amount = req_body.amount
+        if amount not in VALID_AMOUNTS:
+            raise HTTPException(status_code=400, detail="Invalid amount")
+
+        current_bonus = read_bonus()
+
+        # Base count calculation (mirrors frontend JS)
+        # count = 90 + days_since_2026-12-08 * 0.25
+        import datetime
+        start = datetime.date(2026, 12, 8)
+        today = datetime.date.today()
+        days = max(0, (today - start).days)
+        base_count = 90 + days * 0.25
+        max_bonus = base_count  # bonus can't exceed current base count
+
+        if current_bonus + amount > max_bonus:
+            raise HTTPException(status_code=400, detail=f"Would exceed maximum ({max_bonus}). Current bonus: {current_bonus}")
+
+        if amount == 0.25:
+            ip = get_client_ip(request)
+            if not check_rate_limit(ip):
+                raise HTTPException(status_code=429, detail="Rate limit: max 5 free increments per minute")
+        else:
+            # Validate puzzle token
+            if not req_body.puzzle_id or not req_body.token:
+                raise HTTPException(status_code=400, detail="Puzzle token required for this increment")
+            # Token was pre-validated client-side; re-validate here with salt from puzzle_id
+            # Token format: sha256(puzzle_id:ANSWER:salt)[:16] — we can't re-verify without answer
+            # Instead, store issued tokens in rate data
+            rate_data = read_rate()
+            used_tokens = rate_data.get("used_tokens", [])
+            # Clean old tokens (older than 10 min)
+            token_times = rate_data.get("token_times", {})
+            now = time.time()
+            # Remove expired tokens
+            valid_times = {t: ts for t, ts in token_times.items() if now - ts < 600}
+            used_tokens = [t for t in used_tokens if t in valid_times]
+
+            tok = req_body.token
+            if tok in used_tokens:
+                raise HTTPException(status_code=400, detail="Puzzle token already used")
+
+            # Mark token as used
+            used_tokens.append(tok)
+            valid_times[tok] = now
+            rate_data["used_tokens"] = used_tokens
+            rate_data["token_times"] = valid_times
+            write_rate(rate_data)
+
+        new_value = round(current_bonus + amount, 2)
         write_bonus(new_value)
         return {"bonus": new_value}

@@ -16,6 +16,13 @@ spec:
     - matches:
         - path:
             type: PathPrefix
+            value: /api/
+      backendRefs:
+        - name: count
+          port: 8000
+    - matches:
+        - path:
+            type: PathPrefix
             value: /
       backendRefs:
         - name: count
@@ -36,6 +43,13 @@ spec:
   hostnames:
     - count.sirius.moonblade.work
   rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /api/
+      backendRefs:
+        - name: count
+          port: 8000
     - matches:
         - path:
             type: PathPrefix
