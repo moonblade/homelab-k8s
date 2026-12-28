@@ -14,11 +14,13 @@ data:
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
           display: flex;
+          flex-direction: column;
           align-items: center;
           justify-content: center;
           min-height: 100vh;
           background: #0f0f0f;
           font-family: 'Georgia', serif;
+          padding: 2em 1em;
         }
         .counter {
           text-align: center;
@@ -34,107 +36,606 @@ data:
           font-size: 10vw;
           margin-top: 0.2em;
         }
-        .btn-wrap {
-          margin-top: 0.6em;
+        /* Button grid */
+        .btn-grid {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 0.5em;
+          justify-content: center;
+          margin-top: 1.2em;
+          max-width: 90vw;
         }
         .add-btn {
           background: transparent;
           border: 2px solid rgba(255,255,255,0.35);
           color: rgba(255,255,255,0.7);
-          font-size: 3vw;
-          padding: 0.3em 0.8em;
+          font-size: clamp(0.8rem, 2.5vw, 1.1rem);
+          padding: 0.4em 0.9em;
           border-radius: 2em;
           cursor: pointer;
           font-family: 'Georgia', serif;
-          letter-spacing: 0.05em;
-          transition: border-color 0.2s, color 0.2s;
+          letter-spacing: 0.03em;
+          transition: border-color 0.2s, color 0.2s, opacity 0.2s;
         }
-        .add-btn:hover {
+        .add-btn:hover:not(:disabled) {
           border-color: rgba(255,255,255,0.8);
           color: #fff;
         }
-        .add-btn:active {
+        .add-btn:active:not(:disabled) {
           transform: scale(0.96);
         }
+        .add-btn:disabled {
+          opacity: 0.35;
+          cursor: not-allowed;
+        }
+        .add-btn.free-btn {
+          border-color: rgba(100,220,100,0.5);
+          color: rgba(100,220,100,0.8);
+        }
+        .add-btn.free-btn:hover:not(:disabled) {
+          border-color: rgba(100,220,100,1);
+          color: rgb(100,220,100);
+        }
+        .rate-msg {
+          font-size: clamp(0.65rem, 2vw, 0.8rem);
+          color: rgba(255,100,100,0.8);
+          margin-top: 0.4em;
+          min-height: 1.2em;
+        }
+        /* Modal */
+        .modal-overlay {
+          display: none;
+          position: fixed; inset: 0;
+          background: rgba(0,0,0,0.85);
+          z-index: 100;
+          align-items: center;
+          justify-content: center;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal {
+          background: #1a1a1a;
+          border: 1px solid rgba(255,255,255,0.15);
+          border-radius: 1em;
+          padding: 2em;
+          max-width: 420px;
+          width: 90vw;
+          color: #fff;
+          text-align: center;
+        }
+        .modal h2 {
+          font-size: 1.3rem;
+          margin-bottom: 0.5em;
+          color: rgba(255,255,255,0.9);
+        }
+        .modal .puzzle-tier {
+          font-size: 0.8rem;
+          color: rgba(255,200,80,0.8);
+          margin-bottom: 1em;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+        }
+        .modal .question {
+          font-size: 1.1rem;
+          margin-bottom: 1.2em;
+          line-height: 1.5;
+          color: rgba(255,255,255,0.85);
+        }
+        .modal input[type="text"] {
+          background: #2a2a2a;
+          border: 1px solid rgba(255,255,255,0.3);
+          color: #fff;
+          font-size: 1.1rem;
+          padding: 0.5em 1em;
+          border-radius: 0.5em;
+          width: 100%;
+          text-align: center;
+          font-family: 'Georgia', serif;
+          margin-bottom: 0.8em;
+          outline: none;
+        }
+        .modal input[type="text"]:focus {
+          border-color: rgba(255,255,255,0.6);
+        }
+        .modal .err-msg {
+          color: rgba(255,100,100,0.9);
+          font-size: 0.85rem;
+          min-height: 1.2em;
+          margin-bottom: 0.6em;
+        }
+        .modal-btns {
+          display: flex;
+          gap: 0.8em;
+          justify-content: center;
+        }
+        .modal-btns button {
+          font-family: 'Georgia', serif;
+          font-size: 1rem;
+          padding: 0.5em 1.5em;
+          border-radius: 2em;
+          cursor: pointer;
+          transition: opacity 0.2s;
+        }
+        .btn-cancel {
+          background: transparent;
+          border: 1px solid rgba(255,255,255,0.3);
+          color: rgba(255,255,255,0.6);
+        }
+        .btn-submit {
+          background: rgba(255,255,255,0.1);
+          border: 1px solid rgba(255,255,255,0.5);
+          color: #fff;
+        }
+        .btn-submit:hover { background: rgba(255,255,255,0.2); }
+        /* Memory sequence display */
+        .seq-display {
+          display: flex;
+          gap: 0.5em;
+          justify-content: center;
+          flex-wrap: wrap;
+          margin-bottom: 1em;
+        }
+        .seq-num {
+          width: 2.5em; height: 2.5em;
+          line-height: 2.5em;
+          background: rgba(255,255,255,0.1);
+          border-radius: 0.4em;
+          font-size: 1.2rem;
+          text-align: center;
+        }
+        /* Sudoku grid */
+        .sudoku-grid {
+          display: grid;
+          grid-template-columns: repeat(4, 1fr);
+          gap: 2px;
+          margin: 0 auto 1em;
+          width: fit-content;
+        }
+        .sudoku-cell {
+          width: 54px; height: 54px;
+          background: #2a2a2a;
+          border: 1px solid rgba(255,255,255,0.15);
+          display: flex; align-items: center; justify-content: center;
+          font-size: 1.4rem;
+          color: rgba(255,255,255,0.5);
+          border-radius: 0.2em;
+        }
+        .sudoku-cell.given {
+          color: #fff;
+          background: rgba(255,255,255,0.08);
+        }
+        .sudoku-cell input {
+          width: 100%; height: 100%;
+          background: transparent;
+          border: none;
+          color: rgba(100,180,255,0.9);
+          font-size: 1.4rem;
+          text-align: center;
+          font-family: 'Georgia', serif;
+          outline: none;
+        }
+        /* option buttons for pattern */
+        .pattern-opts {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 0.5em;
+          justify-content: center;
+          margin-bottom: 1em;
+        }
+        .pattern-opt-btn {
+          font-size: 1.5rem;
+          padding: 0.3em 0.6em;
+          background: rgba(255,255,255,0.08);
+          border: 1px solid rgba(255,255,255,0.2);
+          border-radius: 0.4em;
+          cursor: pointer;
+          color: #fff;
+          transition: background 0.15s;
+        }
+        .pattern-opt-btn:hover { background: rgba(255,255,255,0.2); }
+        .pattern-opt-btn.selected { background: rgba(100,180,255,0.3); border-color: rgba(100,180,255,0.7); }
       </style>
     </head>
     <body>
       <div class="counter">
         <div class="number" id="count"></div>
         <div class="heart">❤️</div>
-        <div class="btn-wrap" id="btn-wrap" style="display:none">
-          <button class="add-btn" id="add-btn">+ 0.25</button>
+        <div id="btn-wrap" style="display:none">
+          <div class="btn-grid" id="btn-grid"></div>
+          <div class="rate-msg" id="rate-msg"></div>
         </div>
       </div>
+
+      <!-- Puzzle modal -->
+      <div class="modal-overlay" id="modal-overlay">
+        <div class="modal" id="modal">
+          <h2 id="modal-title">Puzzle</h2>
+          <div class="puzzle-tier" id="modal-tier"></div>
+          <div class="question" id="modal-question"></div>
+          <div id="modal-input-area"></div>
+          <div class="err-msg" id="modal-err"></div>
+          <div class="modal-btns">
+            <button class="btn-cancel" id="modal-cancel">Cancel</button>
+            <button class="btn-submit" id="modal-submit">Submit</button>
+          </div>
+        </div>
+      </div>
+
       <script>
-        // Start date: 2026-12-08 IST, count: 90, increment: 0.25/day
-        // Day boundary is IST midnight — compare calendar dates in IST
         const START_COUNT = 90;
         const INCREMENT = 0.25;
-        const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000; // +05:30
+        const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 
         function toISTDateStr(date) {
           const ist = new Date(date.getTime() + IST_OFFSET_MS);
-          return ist.toISOString().slice(0, 10); // 'YYYY-MM-DD'
+          return ist.toISOString().slice(0, 10);
         }
-
         function daysBetween(a, b) {
-          // Both are IST date strings 'YYYY-MM-DD'
           const msA = new Date(a + 'T00:00:00Z').getTime();
           const msB = new Date(b + 'T00:00:00Z').getTime();
           return Math.floor((msB - msA) / (24 * 60 * 60 * 1000));
         }
-
-        function getCount() {
+        function getBaseCount() {
           const todayIST = toISTDateStr(new Date());
           const days = Math.max(0, daysBetween('2026-12-08', todayIST));
-          const count = START_COUNT + days * INCREMENT;
-          return parseFloat(count.toFixed(2)).toString();
+          return parseFloat((START_COUNT + days * INCREMENT).toFixed(2));
         }
 
         const isInf = window.location.hostname.startsWith('countinf');
 
+        // All increment tiers
+        const TIERS = [
+          { amount: 0.25,  label: '+0.25',   emoji: '🆓',  puzzle: 'free'   },
+          { amount: 1,     label: '+1',       emoji: '➕',  puzzle: 'math'   },
+          { amount: 5,     label: '+5',       emoji: '🧮',  puzzle: 'math'   },
+          { amount: 10,    label: '+10',      emoji: '🔤',  puzzle: 'word'   },
+          { amount: 25,    label: '+25',      emoji: '📝',  puzzle: 'word'   },
+          { amount: 50,    label: '+50',      emoji: '🧠',  puzzle: 'logic'  },
+          { amount: 100,   label: '+100',     emoji: '🔢',  puzzle: 'seq'    },
+          { amount: 250,   label: '+250',     emoji: '🧩',  puzzle: 'memory' },
+          { amount: 500,   label: '+500',     emoji: '💾',  puzzle: 'memory' },
+          { amount: 1000,  label: '+1000',    emoji: '🌈',  puzzle: 'pattern'},
+          { amount: 2500,  label: '+2500',    emoji: '🎯',  puzzle: 'sudoku' },
+        ];
+
         async function getBonus() {
-          try {
-            const r = await fetch('/api/bonus');
-            const j = await r.json();
-            return j.bonus || 0;
-          } catch { return 0; }
+          try { return (await (await fetch('/api/bonus')).json()).bonus || 0; } catch { return 0; }
         }
 
-        async function addBonus() {
-          try {
-            const r = await fetch('/api/bonus/increment', { method: 'POST' });
-            const j = await r.json();
-            return j.bonus || 0;
-          } catch { return null; }
-        }
+        let currentBonus = 0;
+        let currentBase = 0;
 
-        async function render() {
-          const baseCount = parseFloat(getCount());
+        function displayCount() {
           if (isInf) {
-            const bonus = await getBonus();
-            const total = parseFloat((baseCount + bonus).toFixed(2));
-            document.getElementById('count').textContent = '∞ + ' + total;
-            document.getElementById('btn-wrap').style.display = '';
+            document.getElementById('count').textContent = '∞ + ' + parseFloat((currentBase + currentBonus).toFixed(2));
           } else {
-            document.getElementById('count').textContent = getCount();
+            document.getElementById('count').textContent = parseFloat((currentBase + currentBonus).toFixed(2));
           }
         }
 
-        render();
+        function updateButtonStates() {
+          const maxBonus = currentBase;
+          TIERS.forEach(t => {
+            const btn = document.getElementById('btn-' + t.amount);
+            if (!btn) return;
+            const wouldExceed = (currentBonus + t.amount) > maxBonus;
+            btn.disabled = wouldExceed;
+            btn.title = wouldExceed ? `Max reached (bonus can't exceed base count ${currentBase})` : '';
+          });
+        }
 
-        document.getElementById('add-btn').addEventListener('click', async () => {
-          const btn = document.getElementById('add-btn');
+        function buildButtons() {
+          const grid = document.getElementById('btn-grid');
+          grid.innerHTML = '';
+          TIERS.forEach(t => {
+            const btn = document.createElement('button');
+            btn.className = 'add-btn' + (t.amount === 0.25 ? ' free-btn' : '');
+            btn.id = 'btn-' + t.amount;
+            btn.textContent = t.emoji + ' ' + t.label;
+            btn.addEventListener('click', () => handleClick(t));
+            grid.appendChild(btn);
+          });
+        }
+
+        // ---- Puzzle modal logic ----
+        let activePuzzle = null; // { tier, puzzleData, submitFn }
+
+        function openModal(tier, puzzleData) {
+          activePuzzle = { tier, puzzleData };
+          document.getElementById('modal-title').textContent = tier.emoji + ' +' + tier.amount;
+          document.getElementById('modal-tier').textContent = puzzleData.type === 'free' ? '' : 'Proof of Work Required';
+          document.getElementById('modal-err').textContent = '';
+          document.getElementById('modal-overlay').classList.add('active');
+
+          const qEl = document.getElementById('modal-question');
+          const inputArea = document.getElementById('modal-input-area');
+          inputArea.innerHTML = '';
+
+          if (puzzleData.type === 'math' || puzzleData.type === 'word' || puzzleData.type === 'logic' || puzzleData.type === 'sequence') {
+            qEl.textContent = puzzleData.question;
+            const inp = document.createElement('input');
+            inp.type = 'text';
+            inp.id = 'puzzle-input';
+            inp.placeholder = 'Your answer…';
+            inp.autocomplete = 'off';
+            inp.addEventListener('keydown', e => { if (e.key === 'Enter') submitPuzzle(); });
+            inputArea.appendChild(inp);
+            setTimeout(() => inp.focus(), 50);
+
+          } else if (puzzleData.type === 'memory') {
+            qEl.textContent = 'Memorise this sequence, then enter the last number:';
+            const seqDiv = document.createElement('div');
+            seqDiv.className = 'seq-display';
+            seqDiv.id = 'seq-disp';
+            puzzleData.sequence.forEach(n => {
+              const el = document.createElement('div');
+              el.className = 'seq-num';
+              el.textContent = n;
+              seqDiv.appendChild(el);
+            });
+            inputArea.appendChild(seqDiv);
+            const inp = document.createElement('input');
+            inp.type = 'text';
+            inp.id = 'puzzle-input';
+            inp.placeholder = 'Last number…';
+            inp.autocomplete = 'off';
+            inp.style.display = 'none';
+            inp.addEventListener('keydown', e => { if (e.key === 'Enter') submitPuzzle(); });
+            inputArea.appendChild(inp);
+            // Hide sequence after 3s
+            setTimeout(() => {
+              seqDiv.style.display = 'none';
+              inp.style.display = '';
+              document.getElementById('modal-question').textContent = puzzleData.question;
+              inp.focus();
+            }, 3000);
+
+          } else if (puzzleData.type === 'memory_full') {
+            qEl.textContent = 'Memorise this sequence (8 digits):';
+            const seqDiv = document.createElement('div');
+            seqDiv.className = 'seq-display';
+            seqDiv.id = 'seq-disp';
+            puzzleData.sequence.forEach(n => {
+              const el = document.createElement('div');
+              el.className = 'seq-num';
+              el.textContent = n;
+              seqDiv.appendChild(el);
+            });
+            inputArea.appendChild(seqDiv);
+            const inp = document.createElement('input');
+            inp.type = 'text';
+            inp.id = 'puzzle-input';
+            inp.placeholder = 'All 8 digits, no spaces…';
+            inp.maxLength = 8;
+            inp.autocomplete = 'off';
+            inp.style.display = 'none';
+            inp.addEventListener('keydown', e => { if (e.key === 'Enter') submitPuzzle(); });
+            inputArea.appendChild(inp);
+            setTimeout(() => {
+              seqDiv.style.display = 'none';
+              inp.style.display = '';
+              document.getElementById('modal-question').textContent = puzzleData.question;
+              inp.focus();
+            }, 5000);
+
+          } else if (puzzleData.type === 'pattern') {
+            qEl.textContent = puzzleData.question;
+            const opts = document.createElement('div');
+            opts.className = 'pattern-opts';
+            opts.id = 'pattern-opts';
+            let selectedOpt = null;
+            puzzleData.options.forEach(opt => {
+              const btn = document.createElement('button');
+              btn.className = 'pattern-opt-btn';
+              btn.textContent = opt;
+              btn.dataset.val = opt;
+              btn.addEventListener('click', () => {
+                document.querySelectorAll('.pattern-opt-btn').forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+                selectedOpt = opt;
+              });
+              opts.appendChild(btn);
+            });
+            inputArea.appendChild(opts);
+            // Hidden input to hold selected value
+            const inp = document.createElement('input');
+            inp.type = 'text';
+            inp.id = 'puzzle-input';
+            inp.style.display = 'none';
+            inputArea.appendChild(inp);
+            // Override getAnswer for pattern
+            activePuzzle.getAnswer = () => {
+              const sel = document.querySelector('.pattern-opt-btn.selected');
+              return sel ? sel.dataset.val : null;
+            };
+
+          } else if (puzzleData.type === 'sudoku') {
+            qEl.textContent = puzzleData.question;
+            const grid = document.createElement('div');
+            grid.className = 'sudoku-grid';
+            const inputs = [];
+            puzzleData.grid.forEach((row, r) => {
+              row.forEach((cell, c) => {
+                const cellDiv = document.createElement('div');
+                cellDiv.className = 'sudoku-cell' + (cell !== 0 ? ' given' : '');
+                if (cell !== 0) {
+                  cellDiv.textContent = cell;
+                } else {
+                  const inp = document.createElement('input');
+                  inp.type = 'text';
+                  inp.maxLength = 1;
+                  inp.dataset.r = r;
+                  inp.dataset.c = c;
+                  inp.addEventListener('input', () => {
+                    inp.value = inp.value.replace(/[^1-4]/g, '').slice(-1);
+                  });
+                  cellDiv.appendChild(inp);
+                  inputs.push(inp);
+                }
+                grid.appendChild(cellDiv);
+              });
+            });
+            inputArea.appendChild(grid);
+            if (inputs.length) inputs[0].focus();
+            // Override getAnswer for sudoku
+            activePuzzle.getAnswer = () => {
+              // Build row-by-row answer string "r0c0 r0c1 r0c2 r0c3 | ..."
+              const rows = puzzleData.grid.map((row, r) =>
+                row.map((cell, c) => {
+                  if (cell !== 0) return cell;
+                  const inp = document.querySelector(`input[data-r="${r}"][data-c="${c}"]`);
+                  return inp ? inp.value : '';
+                }).join(' ')
+              ).join(' | ');
+              return rows;
+            };
+          }
+        }
+
+        function closeModal() {
+          document.getElementById('modal-overlay').classList.remove('active');
+          activePuzzle = null;
+        }
+
+        function getDefaultAnswer() {
+          const inp = document.getElementById('puzzle-input');
+          return inp ? inp.value.trim().toUpperCase() : null;
+        }
+
+        async function submitPuzzle() {
+          if (!activePuzzle) return;
+          const { tier, puzzleData } = activePuzzle;
+          const getAnswer = activePuzzle.getAnswer || getDefaultAnswer;
+          const answer = getAnswer();
+
+          if (!answer) {
+            document.getElementById('modal-err').textContent = 'Please enter an answer.';
+            return;
+          }
+
+          document.getElementById('modal-err').textContent = '';
+          document.getElementById('modal-submit').disabled = true;
+
+          try {
+            // Validate answer server-side to get token
+            const valRes = await fetch('/api/puzzle/validate', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                amount: tier.amount,
+                puzzle_id: puzzleData.puzzle_id,
+                salt: puzzleData.salt,
+                answer: answer
+              })
+            });
+            const valData = await valRes.json();
+            if (!valRes.ok || !valData.valid) {
+              document.getElementById('modal-err').textContent = 'Incorrect answer. Try again.';
+              document.getElementById('modal-submit').disabled = false;
+              return;
+            }
+
+            // Now check against expected token
+            if (valData.token !== puzzleData.token) {
+              document.getElementById('modal-err').textContent = 'Incorrect answer. Try again.';
+              document.getElementById('modal-submit').disabled = false;
+              return;
+            }
+
+            // Submit increment
+            const incRes = await fetch('/api/bonus/increment', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                amount: tier.amount,
+                puzzle_id: puzzleData.puzzle_id,
+                token: valData.token
+              })
+            });
+            const incData = await incRes.json();
+            if (!incRes.ok) {
+              document.getElementById('modal-err').textContent = incData.detail || 'Error incrementing.';
+              document.getElementById('modal-submit').disabled = false;
+              return;
+            }
+            currentBonus = incData.bonus;
+            displayCount();
+            updateButtonStates();
+            closeModal();
+          } catch (e) {
+            document.getElementById('modal-err').textContent = 'Network error. Try again.';
+          }
+          document.getElementById('modal-submit').disabled = false;
+        }
+
+        document.getElementById('modal-cancel').addEventListener('click', closeModal);
+        document.getElementById('modal-submit').addEventListener('click', submitPuzzle);
+        document.getElementById('modal-overlay').addEventListener('click', e => {
+          if (e.target === document.getElementById('modal-overlay')) closeModal();
+        });
+
+        async function handleClick(tier) {
+          const btn = document.getElementById('btn-' + tier.amount);
           btn.disabled = true;
-          const baseCount = parseFloat(getCount());
-          const newBonus = await addBonus();
-          if (newBonus !== null) {
-            const total = parseFloat((baseCount + newBonus).toFixed(2));
-            document.getElementById('count').textContent = '∞ + ' + total;
+
+          if (tier.amount === 0.25) {
+            // Free: direct API call with rate limit check
+            const msgEl = document.getElementById('rate-msg');
+            try {
+              const res = await fetch('/api/bonus/increment', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ amount: 0.25 })
+              });
+              const data = await res.json();
+              if (!res.ok) {
+                msgEl.textContent = data.detail || 'Error';
+                setTimeout(() => msgEl.textContent = '', 3000);
+              } else {
+                currentBonus = data.bonus;
+                displayCount();
+                updateButtonStates();
+                msgEl.textContent = '';
+              }
+            } catch {
+              document.getElementById('rate-msg').textContent = 'Network error';
+            }
+            btn.disabled = false;
+            return;
+          }
+
+          // Fetch puzzle
+          try {
+            const res = await fetch('/api/puzzle/' + tier.amount);
+            const puzzleData = await res.json();
+            if (!res.ok) {
+              document.getElementById('rate-msg').textContent = puzzleData.detail || 'Error loading puzzle';
+              btn.disabled = false;
+              return;
+            }
+            openModal(tier, puzzleData);
+          } catch {
+            document.getElementById('rate-msg').textContent = 'Network error';
           }
           btn.disabled = false;
-        });
+        }
+
+        async function init() {
+          currentBase = getBaseCount();
+          if (isInf || !window.location.hostname.startsWith('count.')) {
+            // countinf or any variant
+            currentBonus = await getBonus();
+            document.getElementById('btn-wrap').style.display = '';
+          } else {
+            // count.moonblade.work — also show buttons
+            currentBonus = await getBonus();
+            document.getElementById('btn-wrap').style.display = '';
+          }
+          buildButtons();
+          displayCount();
+          updateButtonStates();
+        }
+
+        init();
       </script>
     </body>
     </html>
