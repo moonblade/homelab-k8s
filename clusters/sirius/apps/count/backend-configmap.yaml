@@ -1,0 +1,42 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: count-backend
+data:
+  main.py: |
+    from fastapi import FastAPI
+    from fastapi.middleware.cors import CORSMiddleware
+    import os
+
+    app = FastAPI()
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],
+        allow_methods=["GET", "POST"],
+        allow_headers=["*"],
+    )
+
+    BONUS_FILE = "/data/bonus.txt"
+
+    def read_bonus() -> float:
+        try:
+            with open(BONUS_FILE, "r") as f:
+                return float(f.read().strip())
+        except Exception:
+            return 0.0
+
+    def write_bonus(value: float):
+        os.makedirs(os.path.dirname(BONUS_FILE), exist_ok=True)
+        with open(BONUS_FILE, "w") as f:
+            f.write(str(value))
+
+    @app.get("/api/bonus")
+    def get_bonus():
+        return {"bonus": read_bonus()}
+
+    @app.post("/api/bonus/increment")
+    def increment_bonus():
+        current = read_bonus()
+        new_value = round(current + 0.25, 2)
+        write_bonus(new_value)
+        return {"bonus": new_value}
