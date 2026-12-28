@@ -293,10 +293,12 @@ data:
         today = datetime.date.today()
         days = max(0, (today - start).days)
         base_count = 90 + days * 0.25
-        max_bonus = base_count  # bonus can't exceed current base count
+        # max bonus = base_count + current_bonus (the current displayed total)
+        # i.e. each increment can't be larger than the base count
+        max_bonus = round(base_count + current_bonus, 2)
 
-        if current_bonus + amount > max_bonus:
-            raise HTTPException(status_code=400, detail=f"Would exceed maximum ({max_bonus}). Current bonus: {current_bonus}")
+        if round(current_bonus + amount, 2) > max_bonus:
+            raise HTTPException(status_code=400, detail=f"Would exceed maximum bonus ({max_bonus}). Current bonus: {current_bonus}")
 
         if amount == 0.25:
             ip = get_client_ip(request)
