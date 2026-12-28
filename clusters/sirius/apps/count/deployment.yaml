@@ -23,7 +23,30 @@ spec:
             - name: html
               mountPath: /usr/share/nginx/html/index.html
               subPath: index.html
+        - name: count-backend
+          image: python:3.12-alpine
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              pip install fastapi uvicorn --quiet &&
+              uvicorn main:app --host 0.0.0.0 --port 8000 --app-dir /app
+          ports:
+            - containerPort: 8000
+              name: api
+          volumeMounts:
+            - name: backend-code
+              mountPath: /app/main.py
+              subPath: main.py
+            - name: bonus-data
+              mountPath: /data
       volumes:
         - name: html
           configMap:
             name: count-html
+        - name: backend-code
+          configMap:
+            name: count-backend
+        - name: bonus-data
+          persistentVolumeClaim:
+            claimName: count-bonus-data

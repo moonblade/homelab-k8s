@@ -34,12 +34,37 @@ data:
           font-size: 10vw;
           margin-top: 0.2em;
         }
+        .btn-wrap {
+          margin-top: 0.6em;
+        }
+        .add-btn {
+          background: transparent;
+          border: 2px solid rgba(255,255,255,0.35);
+          color: rgba(255,255,255,0.7);
+          font-size: 3vw;
+          padding: 0.3em 0.8em;
+          border-radius: 2em;
+          cursor: pointer;
+          font-family: 'Georgia', serif;
+          letter-spacing: 0.05em;
+          transition: border-color 0.2s, color 0.2s;
+        }
+        .add-btn:hover {
+          border-color: rgba(255,255,255,0.8);
+          color: #fff;
+        }
+        .add-btn:active {
+          transform: scale(0.96);
+        }
       </style>
     </head>
     <body>
       <div class="counter">
         <div class="number" id="count"></div>
         <div class="heart">❤️</div>
+        <div class="btn-wrap" id="btn-wrap" style="display:none">
+          <button class="add-btn" id="add-btn">+ 0.25</button>
+        </div>
       </div>
       <script>
         // Start date: 2026-12-08 IST, count: 90, increment: 0.25/day
@@ -68,8 +93,48 @@ data:
         }
 
         const isInf = window.location.hostname.startsWith('countinf');
-        const countStr = getCount();
-        document.getElementById('count').textContent = isInf ? '∞ + ' + countStr : countStr;
+
+        async function getBonus() {
+          try {
+            const r = await fetch('/api/bonus');
+            const j = await r.json();
+            return j.bonus || 0;
+          } catch { return 0; }
+        }
+
+        async function addBonus() {
+          try {
+            const r = await fetch('/api/bonus/increment', { method: 'POST' });
+            const j = await r.json();
+            return j.bonus || 0;
+          } catch { return null; }
+        }
+
+        async function render() {
+          const baseCount = parseFloat(getCount());
+          if (isInf) {
+            const bonus = await getBonus();
+            const total = parseFloat((baseCount + bonus).toFixed(2));
+            document.getElementById('count').textContent = '∞ + ' + total;
+            document.getElementById('btn-wrap').style.display = '';
+          } else {
+            document.getElementById('count').textContent = getCount();
+          }
+        }
+
+        render();
+
+        document.getElementById('add-btn').addEventListener('click', async () => {
+          const btn = document.getElementById('add-btn');
+          btn.disabled = true;
+          const baseCount = parseFloat(getCount());
+          const newBonus = await addBonus();
+          if (newBonus !== null) {
+            const total = parseFloat((baseCount + newBonus).toFixed(2));
+            document.getElementById('count').textContent = '∞ + ' + total;
+          }
+          btn.disabled = false;
+        });
       </script>
     </body>
     </html>

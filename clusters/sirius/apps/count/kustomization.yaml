@@ -3,6 +3,8 @@ kind: Kustomization
 namespace: count
 resources:
   - ./configmap.yaml
+  - ./backend-configmap.yaml
+  - ./pvc.yaml
   - ./deployment.yaml
   - ./service.yaml
   - ./httproutes.yaml
