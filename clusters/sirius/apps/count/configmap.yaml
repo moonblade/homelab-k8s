@@ -290,7 +290,7 @@ data:
           { amount: 10,    label: '+10',      emoji: '✖️',  hint: 'Multiplication table'     },
           { amount: 25,    label: '+25',      emoji: '🔢',  hint: 'Number sequence'          },
           { amount: 50,    label: '+50',      emoji: '🌈',  hint: 'Emoji pattern'            },
-          { amount: 100,   label: '+100',     emoji: '🧠',  hint: 'Logic puzzle'             },
+          { amount: 100,   label: '+100',     emoji: '🧠',  hint: 'Trivia (multiple choice)'  },
           { amount: 250,   label: '+250',     emoji: '🔤',  hint: '5-letter unscramble'      },
           { amount: 500,   label: '+500',     emoji: '🧩',  hint: 'Memory flash'             },
           { amount: 1000,  label: '+1000',    emoji: '📝',  hint: '7-letter unscramble'      },
@@ -417,6 +417,33 @@ data:
               document.getElementById('modal-question').textContent = puzzleData.question;
               inp.focus();
             }, 5000);
+
+          } else if (puzzleData.type === 'trivia') {
+            qEl.textContent = puzzleData.question;
+            const opts = document.createElement('div');
+            opts.className = 'pattern-opts';
+            opts.id = 'pattern-opts';
+            puzzleData.options.forEach(opt => {
+              const btn = document.createElement('button');
+              btn.className = 'pattern-opt-btn';
+              btn.style.fontSize = '0.95rem';
+              btn.style.padding = '0.4em 0.8em';
+              btn.textContent = opt;
+              btn.dataset.val = opt;
+              btn.addEventListener('click', () => {
+                document.querySelectorAll('.pattern-opt-btn').forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+              });
+              opts.appendChild(btn);
+            });
+            inputArea.appendChild(opts);
+            const inp = document.createElement('input');
+            inp.type = 'text'; inp.id = 'puzzle-input'; inp.style.display = 'none';
+            inputArea.appendChild(inp);
+            activePuzzle.getAnswer = () => {
+              const sel = document.querySelector('.pattern-opt-btn.selected');
+              return sel ? sel.dataset.val : null;
+            };
 
           } else if (puzzleData.type === 'pattern') {
             qEl.textContent = puzzleData.question;
