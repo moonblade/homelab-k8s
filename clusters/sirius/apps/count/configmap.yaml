@@ -313,14 +313,14 @@ data:
         }
 
         function updateButtonStates() {
-          // max bonus = base + current bonus (single increment can't exceed base count)
-          const maxBonus = currentBase + currentBonus;
+          // A single increment can't exceed the current displayed total
+          const currentTotal = parseFloat((currentBase + currentBonus).toFixed(2));
           TIERS.forEach(t => {
             const btn = document.getElementById('btn-' + t.amount);
             if (!btn) return;
-            const wouldExceed = parseFloat((currentBonus + t.amount).toFixed(2)) > maxBonus;
+            const wouldExceed = t.amount > currentTotal;
             btn.disabled = wouldExceed;
-            btn.title = wouldExceed ? `Max reached (bonus can't exceed current total ${parseFloat((currentBase + currentBonus).toFixed(2))})` : '';
+            btn.title = wouldExceed ? `Requires total ≥ ${t.amount} (current: ${currentTotal})` : '';
           });
         }
 
