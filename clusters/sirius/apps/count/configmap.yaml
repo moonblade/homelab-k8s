@@ -284,17 +284,17 @@ data:
 
         // All increment tiers
         const TIERS = [
-          { amount: 0.25,  label: '+0.25',   emoji: '🆓',  puzzle: 'free'   },
-          { amount: 1,     label: '+1',       emoji: '➕',  puzzle: 'math'   },
-          { amount: 5,     label: '+5',       emoji: '🧮',  puzzle: 'math'   },
-          { amount: 10,    label: '+10',      emoji: '🔤',  puzzle: 'word'   },
-          { amount: 25,    label: '+25',      emoji: '📝',  puzzle: 'word'   },
-          { amount: 50,    label: '+50',      emoji: '🧠',  puzzle: 'logic'  },
-          { amount: 100,   label: '+100',     emoji: '🔢',  puzzle: 'seq'    },
-          { amount: 250,   label: '+250',     emoji: '🧩',  puzzle: 'memory' },
-          { amount: 500,   label: '+500',     emoji: '💾',  puzzle: 'memory' },
-          { amount: 1000,  label: '+1000',    emoji: '🌈',  puzzle: 'pattern'},
-          { amount: 2500,  label: '+2500',    emoji: '🎯',  puzzle: 'sudoku' },
+          { amount: 0.25,  label: '+0.25',   emoji: '🆓',  hint: 'Free (5/min)'            },
+          { amount: 1,     label: '+1',       emoji: '➕',  hint: 'Single-digit addition'   },
+          { amount: 5,     label: '+5',       emoji: '🔢',  hint: 'Two-digit math'           },
+          { amount: 10,    label: '+10',      emoji: '✖️',  hint: 'Multiplication table'     },
+          { amount: 25,    label: '+25',      emoji: '🔢',  hint: 'Number sequence'          },
+          { amount: 50,    label: '+50',      emoji: '🌈',  hint: 'Emoji pattern'            },
+          { amount: 100,   label: '+100',     emoji: '🧠',  hint: 'Logic puzzle'             },
+          { amount: 250,   label: '+250',     emoji: '🔤',  hint: '5-letter unscramble'      },
+          { amount: 500,   label: '+500',     emoji: '🧩',  hint: 'Memory flash'             },
+          { amount: 1000,  label: '+1000',    emoji: '📝',  hint: '7-letter unscramble'      },
+          { amount: 2500,  label: '+2500',    emoji: '🎯',  hint: '4×4 Sudoku'               },
         ];
 
         async function getBonus() {
