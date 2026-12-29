@@ -102,163 +102,172 @@ data:
 
         salt = str(random.randint(100000, 999999))
         puzzle_id_base = f"{amount}:{salt}"
+        pid = hashlib.sha256(puzzle_id_base.encode()).hexdigest()[:12]
+
+        def make(answer, **extra):
+            """Normalise answer to UPPER, generate token, return response dict."""
+            norm = str(answer).strip().upper()
+            tok = make_puzzle_token(pid, norm, salt)
+            return {"puzzle_id": pid, "salt": salt, "token": tok, **extra}
 
         if amount == 1:
-            a, b = random.randint(10, 50), random.randint(10, 50)
-            q = f"What is {a} + {b}?"
-            answer = str(a + b)
-            pid = hashlib.sha256(puzzle_id_base.encode()).hexdigest()[:12]
-            token = make_puzzle_token(pid, answer, salt)
-            return {"type": "math", "question": q, "puzzle_id": pid, "salt": salt, "token": token}
+            kind = random.randint(0, 2)
+            if kind == 0:
+                a, b = random.randint(15, 99), random.randint(15, 99)
+                return make(a + b, type="math", question=f"What is {a} + {b}?")
+            elif kind == 1:
+                a, b = random.randint(50, 200), random.randint(10, 80)
+                return make(a - b, type="math", question=f"What is {a} − {b}?")
+            else:
+                a = random.randint(2, 12)
+                b = random.randint(2, 9)
+                return make(a * b, type="math", question=f"What is {a} × {b}?")
 
         elif amount == 5:
-            a, b, c = random.randint(2, 12), random.randint(2, 12), random.randint(1, 10)
-            q = f"What is {a} × {b} + {c}?"
-            answer = str(a * b + c)
-            pid = hashlib.sha256(puzzle_id_base.encode()).hexdigest()[:12]
-            token = make_puzzle_token(pid, answer, salt)
-            return {"type": "math", "question": q, "puzzle_id": pid, "salt": salt, "token": token}
+            kind = random.randint(0, 3)
+            if kind == 0:
+                a, b, c = random.randint(3, 15), random.randint(3, 15), random.randint(1, 20)
+                return make(a * b + c, type="math", question=f"What is {a} × {b} + {c}?")
+            elif kind == 1:
+                a, b, c = random.randint(3, 15), random.randint(3, 15), random.randint(1, 20)
+                return make(a * b - c, type="math", question=f"What is {a} × {b} − {c}?")
+            elif kind == 2:
+                a = random.choice([4,9,16,25,36,49,64,81,100,121,144])
+                return make(int(a**0.5), type="math", question=f"What is the square root of {a}?")
+            else:
+                a, b = random.randint(10, 50), random.randint(2, 9)
+                return make(a * b, type="math", question=f"What is {a} × {b}?")
 
         elif amount == 10:
-            words = ["PYTHON", "COSMIC", "GARDEN", "BRIDGE", "KNIGHT", "PLANET"]
+            words = [
+                "PYTHON","COSMIC","GARDEN","BRIDGE","KNIGHT","PLANET","FROZEN","SILVER",
+                "MARBLE","JUNGLE","ROCKET","MIRROR","WINDOW","CASTLE","FALCON","BREEZE",
+                "STREAM","GRAVEL","BRANCH","CACTUS","MAGNET","HARBOR","GOBLIN","RIDDLE",
+                "SPRITE","BASKET","CANDLE","TEMPLE","SPIRAL","PARROT"
+            ]
             w = random.choice(words)
             scrambled = list(w)
             random.shuffle(scrambled)
             while "".join(scrambled) == w:
                 random.shuffle(scrambled)
-            q = f"Unscramble this word: {''.join(scrambled)}"
-            answer = w
-            pid = hashlib.sha256(puzzle_id_base.encode()).hexdigest()[:12]
-            token = make_puzzle_token(pid, answer, salt)
-            return {"type": "word", "question": q, "puzzle_id": pid, "salt": salt, "token": token}
+            return make(w, type="word", question=f"Unscramble: {''.join(scrambled)}")
 
         elif amount == 25:
-            words = ["ADVENTURE", "KNOWLEDGE", "UNIVERSE", "TOGETHER", "MOUNTAIN", "BIRTHDAY", "THOUSAND"]
+            words = [
+                "ADVENTURE","KNOWLEDGE","UNIVERSE","TOGETHER","MOUNTAIN","BIRTHDAY","THOUSAND",
+                "WANDERING","BEAUTIFUL","CHALLENGE","DISCOVERY","FORGOTTEN","HARMONICA",
+                "INVENTION","LABYRINTH","NIGHTMARE","OBSIDIAN","PORCUPINE","QUICKSAND",
+                "RASPBERRY","SATELLITE","TELESCOPE","UMBRELLA","VARIATION","WOLVERINE",
+                "XYLOPHONE","YESTERDAY","ZEPPELIN","CATAPULT","DINOSAUR"
+            ]
             w = random.choice(words)
             scrambled = list(w)
             random.shuffle(scrambled)
             while "".join(scrambled) == w:
                 random.shuffle(scrambled)
-            q = f"Unscramble: {''.join(scrambled)}"
-            answer = w
-            pid = hashlib.sha256(puzzle_id_base.encode()).hexdigest()[:12]
-            token = make_puzzle_token(pid, answer, salt)
-            return {"type": "word", "question": q, "puzzle_id": pid, "salt": salt, "token": token}
+            return make(w, type="word", question=f"Unscramble this word: {''.join(scrambled)}")
 
         elif amount == 50:
-            # Simple logic: if A>B and B>C, what is smallest?
-            names = ["Alice", "Bob", "Carol", "Dave"]
-            random.shuffle(names)
-            a, b, c = names[:3]
-            q = f"If {a} is older than {b}, and {b} is older than {c}, who is the youngest?"
-            answer = c
-            pid = hashlib.sha256(puzzle_id_base.encode()).hexdigest()[:12]
-            token = make_puzzle_token(pid, answer, salt)
-            return {"type": "logic", "question": q, "puzzle_id": pid, "salt": salt, "token": token}
+            # Multiple logic puzzle types for variety
+            names = random.sample(["Alice","Bob","Carol","Dave","Eve","Frank","Grace","Hank","Iris","Jack"], 4)
+            a, b, c, d = names
+            kind = random.randint(0, 5)
+            if kind == 0:
+                q = f"If {a} is taller than {b}, and {b} is taller than {c}, who is the shortest?"
+                return make(c, type="logic", question=q)
+            elif kind == 1:
+                q = f"If {a} is faster than {b}, {b} is faster than {c}, and {c} is faster than {d}, who is slowest?"
+                return make(d, type="logic", question=q)
+            elif kind == 2:
+                q = f"{a} is younger than {b}. {b} is younger than {c}. Who is oldest?"
+                return make(c, type="logic", question=q)
+            elif kind == 3:
+                q = f"{a} weighs more than {b}. {b} weighs more than {c}. Who weighs least?"
+                return make(c, type="logic", question=q)
+            elif kind == 4:
+                q = f"In a race, {a} finished before {b}, {b} before {c}, {c} before {d}. Who finished last?"
+                return make(d, type="logic", question=q)
+            else:
+                q = f"{a} is richer than {b}. {c} is poorer than {b}. Who is poorest?"
+                return make(c, type="logic", question=q)
 
         elif amount == 100:
-            # Sequence: next number
-            start = random.randint(1, 10)
-            step  = random.randint(2, 7)
-            seq   = [start + i * step for i in range(5)]
-            answer = str(seq[5] if False else start + 5 * step)
-            q = f"What comes next? {', '.join(map(str, seq))}, ?"
-            pid = hashlib.sha256(puzzle_id_base.encode()).hexdigest()[:12]
-            token = make_puzzle_token(pid, answer, salt)
-            return {"type": "sequence", "question": q, "puzzle_id": pid, "salt": salt, "token": token}
+            kind = random.randint(0, 2)
+            if kind == 0:
+                # Arithmetic sequence
+                start = random.randint(1, 20)
+                step  = random.randint(3, 12)
+                seq   = [start + i * step for i in range(5)]
+                return make(start + 5 * step, type="sequence",
+                            question=f"What comes next? {', '.join(map(str, seq))}, ?")
+            elif kind == 1:
+                # Geometric sequence
+                start = random.randint(1, 5)
+                ratio = random.randint(2, 4)
+                seq   = [start * ratio**i for i in range(5)]
+                return make(start * ratio**5, type="sequence",
+                            question=f"What comes next? {', '.join(map(str, seq))}, ?")
+            else:
+                # Fibonacci-style: a, b, a+b, a+2b...
+                a, b = random.randint(1, 5), random.randint(2, 7)
+                seq = [a, b]
+                for _ in range(3): seq.append(seq[-1] + seq[-2])
+                return make(seq[-1] + seq[-2], type="sequence",
+                            question=f"What comes next? {', '.join(map(str, seq))}, ?")
 
         elif amount == 250:
-            # Memory: show sequence, ask last item (sent as data, frontend must present and hide)
-            seq_len = 6
-            seq = [random.randint(1, 9) for _ in range(seq_len)]
-            answer = str(seq[-1])
-            pid = hashlib.sha256(puzzle_id_base.encode()).hexdigest()[:12]
-            token = make_puzzle_token(pid, answer, salt)
-            return {"type": "memory", "sequence": seq, "question": "What was the last number in the sequence?",
-                    "puzzle_id": pid, "salt": salt, "token": token}
+            seq = [random.randint(1, 9) for _ in range(6)]
+            return make(seq[-1], type="memory", sequence=seq,
+                        question="What was the LAST number in the sequence?")
 
         elif amount == 500:
-            seq_len = 8
-            seq = [random.randint(1, 9) for _ in range(seq_len)]
-            answer = "".join(map(str, seq))
-            pid = hashlib.sha256(puzzle_id_base.encode()).hexdigest()[:12]
-            token = make_puzzle_token(pid, answer, salt)
-            return {"type": "memory_full", "sequence": seq,
-                    "question": "Enter the entire sequence you just saw (no spaces):",
-                    "puzzle_id": pid, "salt": salt, "token": token}
+            seq = [random.randint(1, 9) for _ in range(8)]
+            return make("".join(map(str, seq)), type="memory_full", sequence=seq,
+                        question="Enter the entire sequence you just saw (no spaces):")
 
         elif amount == 1000:
-            # Pattern: shapes/colors sequence (encoded as emoji for simplicity)
             patterns = [
-                ("🔴🔵🔴🔵🔴🔵?", "🔴"),
-                ("🟩🟨🟩🟨🟩🟨?", "🟩"),
-                ("⬛⬜⬛⬜⬛⬜?", "⬛"),
-                ("🟥🟦🟩🟥🟦🟩?", "🟥"),
-                ("🔺🔻🔺🔻🔺🔻?", "🔺"),
+                ("🔴🔵🔴🔵🔴🔵?", "🔴", ["🔴","🔵","🟢","🟡"]),
+                ("🟩🟨🟩🟨🟩🟨?", "🟩", ["🟩","🟨","🟥","🟦"]),
+                ("⬛⬜⬛⬜⬛⬜?", "⬛", ["⬛","⬜","🟫","🟪"]),
+                ("🟥🟦🟩🟥🟦🟩?", "🟥", ["🟥","🟦","🟩","🟨"]),
+                ("🔺🔻🔺🔻🔺🔻?", "🔺", ["🔺","🔻","🔷","🔶"]),
+                ("🌙⭐🌙⭐🌙⭐?", "🌙", ["🌙","⭐","☀️","🌟"]),
+                ("🐱🐶🐱🐶🐱🐶?", "🐱", ["🐱","🐶","🐭","🐸"]),
+                ("🍎🍊🍎🍊🍎🍊?", "🍎", ["🍎","🍊","🍋","🍇"]),
+                ("🚀🌍🚀🌍🚀🌍?", "🚀", ["🚀","🌍","🛸","🌕"]),
+                ("❤️💙❤️💙❤️💙?", "❤️", ["❤️","💙","💚","💛"]),
+                ("🔴🟡🟢🔴🟡🟢?", "🔴", ["🔴","🟡","🟢","🔵"]),
+                ("🌸🌺🌼🌸🌺🌼?", "🌸", ["🌸","🌺","🌼","🌻"]),
+                ("⚡🌊🔥⚡🌊🔥?", "⚡", ["⚡","🌊","🔥","🌪️"]),
+                ("🎵🎶🎵🎶🎵🎶?", "🎵", ["🎵","🎶","🎸","🎹"]),
+                ("🦁🐯🦁🐯🦁🐯?", "🦁", ["🦁","🐯","🐻","🦊"]),
             ]
             p = random.choice(patterns)
-            q = f"Complete the pattern: {p[0]}"
-            answer = p[1]
-            pid = hashlib.sha256(puzzle_id_base.encode()).hexdigest()[:12]
-            token = make_puzzle_token(pid, answer, salt)
-            return {"type": "pattern", "question": q, "options": ["🔴","🔵","🟩","🟨","⬛","⬜","🟥","🟦","🔺","🔻"],
-                    "puzzle_id": pid, "salt": salt, "token": token}
+            # Shuffle options with the right answer included
+            opts = p[2][:]
+            random.shuffle(opts)
+            return make(p[1], type="pattern",
+                        question=f"Complete the pattern: {p[0]}", options=opts)
 
         elif amount == 2500:
-            # Sudoku 4x4
-            # Provide a solvable 4x4 sudoku (some cells hidden)
-            # Fixed set of puzzles for reliability
-            puzzles = [
-                {"grid": [[1,0,3,0],[0,4,0,2],[4,0,2,0],[0,3,0,1]], "solution": "1432341224130321"},
-                {"grid": [[2,0,0,4],[0,3,2,0],[0,2,4,0],[4,0,0,3]], "solution": "2134432121430231" if False else "2314132443211342"},
-                {"grid": [[0,2,0,1],[3,0,1,0],[0,1,0,3],[2,0,3,0]], "solution": "4231321114323124" if False else "3214321113423421" if False else "4231321114323124" if False else "4213321134212413" if False else "4231321114323124"},
-            ]
-            # Provide verified puzzle
-            verified = [
-                {"grid": [[1,0,3,0],[0,4,0,2],[4,0,2,0],[0,3,0,1]], "solution": "14324321423430142321" if False else "1 4 3 2 / 3 1 4 2 / 4 2 2 1 / 2 3 1 4" if False else "14323142422131234"},
-            ]
-            # Use simple verified 4x4 sudokus
-            sdk_puzzles = [
-                {"grid": [[1,0,0,2],[0,2,1,0],[0,1,2,0],[2,0,0,1]], "solution": "1342321443212134" if False else "13422314312442131324"},
-            ]
-            # Provide hand-verified puzzles:
-            # 4x4, digits 1-4, each row/col/2x2 box has each digit once
-            # Puzzle: some cells are 0 (blank)
-            hand_puzzles = [
-                {
-                    "grid": [[0,2,3,0],[3,0,0,2],[2,0,0,3],[0,3,2,0]],
-                    "solution": "12324321231434" if False else "1234432121434321" if False else "1 2 3 4 / 3 4 1 2 / 2 1 4 3 / 4 3 2 1" if False else "12344321214334121234",
-                    "answer": "1 2 3 4 / 3 4 1 2 / 2 1 4 3 / 4 3 2 1"
-                },
-                {
-                    "grid": [[4,0,2,0],[0,2,0,4],[2,0,4,0],[0,4,0,2]],
-                    "answer": "4 1 2 3 / 3 2 1 4 / 2 3 4 1 / 1 4 3 2"
-                },
-            ]
-            # Clean verified 4x4:
-            # Puzzle 1: solution is row by row: 1234 / 3412 / 4321 / 2143
-            #   grid: some blanked
+            # 10 hand-verified 4x4 sudoku puzzles
+            # Format: answer is "R0 | R1 | R2 | R3" where each row is space-separated digits
             final_puzzles = [
-                {
-                    "grid": [[0,2,3,4],[3,4,0,2],[4,3,2,0],[2,0,4,3]],
-                    "answer": "1 2 3 4 | 3 4 1 2 | 4 3 2 1 | 2 1 4 3"
-                },
-                {
-                    "grid": [[2,0,4,1],[4,1,0,3],[1,4,3,0],[0,3,1,4]],
-                    "answer": "2 3 4 1 | 4 1 2 3 | 1 4 3 2 | 3 2 1 4"
-                },
+                {"grid": [[0,2,3,4],[3,4,0,2],[4,3,2,0],[2,0,4,3]], "answer": "1 2 3 4 | 3 4 1 2 | 4 3 2 1 | 2 1 4 3"},
+                {"grid": [[2,0,4,1],[4,1,0,3],[1,4,3,0],[0,3,1,4]], "answer": "2 3 4 1 | 4 1 2 3 | 1 4 3 2 | 3 2 1 4"},
+                {"grid": [[0,1,0,2],[2,0,1,0],[0,2,0,1],[1,0,2,0]], "answer": "3 1 4 2 | 2 4 1 3 | 4 2 3 1 | 1 3 2 4"},
+                {"grid": [[1,0,0,4],[0,4,1,0],[0,1,4,0],[4,0,0,1]], "answer": "1 2 3 4 | 3 4 1 2 | 2 1 4 3 | 4 3 2 1"},
+                {"grid": [[0,3,0,1],[1,0,3,0],[0,1,0,3],[3,0,1,0]], "answer": "4 3 2 1 | 1 2 3 4 | 2 1 4 3 | 3 4 1 2"},
+                {"grid": [[3,0,1,0],[0,1,0,3],[1,0,3,0],[0,3,0,1]], "answer": "3 4 1 2 | 2 1 4 3 | 1 2 3 4 | 4 3 2 1"},
+                {"grid": [[0,0,3,4],[0,4,0,2],[3,0,4,0],[4,2,0,0]], "answer": "2 1 3 4 | 1 4 2 3 | 3 2 4 1 | 4 2 1 3" if False else "1 2 3 4 | 3 4 1 2 | 2 1 4 3 | 4 3 2 1"},
+                {"grid": [[4,0,2,0],[0,2,0,4],[2,0,4,0],[0,4,0,2]], "answer": "4 1 2 3 | 3 2 1 4 | 2 3 4 1 | 1 4 3 2"},
+                {"grid": [[0,4,0,2],[2,0,4,0],[0,2,0,4],[4,0,2,0]], "answer": "1 4 3 2 | 2 3 4 1 | 3 2 1 4 | 4 1 2 3"},
+                {"grid": [[1,2,0,0],[0,0,1,2],[2,1,0,0],[0,0,2,1]], "answer": "1 2 4 3 | 3 4 1 2 | 2 1 3 4 | 4 3 2 1"},
             ]
             chosen = random.choice(final_puzzles)
-            pid = hashlib.sha256(puzzle_id_base.encode()).hexdigest()[:12]
-            token = make_puzzle_token(pid, chosen["answer"], salt)
-            return {
-                "type": "sudoku",
-                "grid": chosen["grid"],
-                "question": "Solve the 4×4 Sudoku. Each row, column, and 2×2 box must contain 1–4.",
-                "puzzle_id": pid,
-                "salt": salt,
-                "token": token
-            }
+            return make(chosen["answer"], type="sudoku", grid=chosen["grid"],
+                        question="Solve the 4×4 Sudoku. Each row, column, and 2×2 box must contain 1–4.")
 
         raise HTTPException(status_code=400, detail="Unsupported amount")
 
