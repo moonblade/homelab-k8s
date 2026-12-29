@@ -8,6 +8,7 @@ data:
     from fastapi.middleware.cors import CORSMiddleware
     from pydantic import BaseModel
     import os, time, random, hashlib, json, datetime
+    import urllib.request
 
     app = FastAPI()
     app.add_middleware(
@@ -159,29 +160,38 @@ data:
             return make(p[1], type="pattern",
                         question=f"Complete the pattern: {p[0]}", options=opts)
 
-        # ── +100  medium-hard: logic ordering (3 or 4 people) ───────────────
+        # ── +100  medium-hard: trivia multiple choice (the-trivia-api.com) ──
         elif amount == 100:
-            names = random.sample(["Alice","Bob","Carol","Dave","Eve","Frank","Grace","Hank","Iris","Jack"], 4)
-            a, b, c, d = names
-            kind = random.randint(0, 5)
-            if kind == 0:
-                return make(c, type="logic",
-                    question=f"If {a} is taller than {b}, and {b} is taller than {c}, who is shortest?")
-            elif kind == 1:
-                return make(d, type="logic",
-                    question=f"{a} is faster than {b}, {b} is faster than {c}, {c} is faster than {d}. Who is slowest?")
-            elif kind == 2:
-                return make(c, type="logic",
-                    question=f"{a} is younger than {b}. {b} is younger than {c}. Who is oldest?")
-            elif kind == 3:
-                return make(c, type="logic",
-                    question=f"{a} weighs more than {b}. {b} weighs more than {c}. Who weighs least?")
-            elif kind == 4:
-                return make(d, type="logic",
-                    question=f"In a race: {a} before {b}, {b} before {c}, {c} before {d}. Who finished last?")
-            else:
-                return make(c, type="logic",
-                    question=f"{a} is richer than {b}. {b} is richer than {c}. Who is poorest?")
+            # Fallback questions in case API is unavailable
+            fallbacks = [
+                {"q": "How many sides does a hexagon have?", "correct": "Six", "wrong": ["Five","Seven","Eight"]},
+                {"q": "What is the chemical symbol for gold?", "correct": "Au", "wrong": ["Go","Gd","Ag"]},
+                {"q": "How many planets are in our solar system?", "correct": "Eight", "wrong": ["Seven","Nine","Ten"]},
+                {"q": "What is the largest ocean on Earth?", "correct": "Pacific", "wrong": ["Atlantic","Indian","Arctic"]},
+                {"q": "What gas do plants absorb from the atmosphere?", "correct": "Carbon dioxide", "wrong": ["Oxygen","Nitrogen","Hydrogen"]},
+                {"q": "How many hours are in a day?", "correct": "24", "wrong": ["12","36","48"]},
+                {"q": "What is the fastest land animal?", "correct": "Cheetah", "wrong": ["Lion","Horse","Leopard"]},
+                {"q": "How many continents are there on Earth?", "correct": "Seven", "wrong": ["Five","Six","Eight"]},
+            ]
+            question_text, correct, wrong = None, None, None
+            try:
+                url = "https://the-trivia-api.com/v2/questions?limit=1&difficulties=easy,medium&types=text_choice"
+                req = urllib.request.Request(url, headers={"User-Agent": "count-app/1.0"})
+                with urllib.request.urlopen(req, timeout=3) as resp:
+                    data = json.loads(resp.read())
+                if data and data[0].get("type") == "text_choice":
+                    q = data[0]
+                    question_text = q["question"]["text"]
+                    correct = q["correctAnswer"]
+                    wrong = q["incorrectAnswers"][:3]
+            except Exception:
+                pass
+            if not question_text:
+                fb = random.choice(fallbacks)
+                question_text, correct, wrong = fb["q"], fb["correct"], fb["wrong"]
+            options = wrong + [correct]
+            random.shuffle(options)
+            return make(correct, type="trivia", question=question_text, options=options)
 
         # ── +250  hard: 5-letter word unscramble ────────────────────────────
         elif amount == 250:
