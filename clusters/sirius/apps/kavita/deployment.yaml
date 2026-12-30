@@ -48,6 +48,9 @@ spec:
             - name: feeder-data
               mountPath: /feeder
               readOnly: true
+            - name: audiobooks
+              mountPath: /audiobooks
+              readOnly: true
       volumes:
         - name: config
           nfs:
@@ -63,4 +66,9 @@ spec:
           nfs:
             server: nfs.sirius.local
             path: /mnt/primary/root/feeder
+            readOnly: true
+        - name: audiobooks
+          nfs:
+            server: nfs.sirius.local
+            path: /mnt/primary/root/audiobooks
             readOnly: true
